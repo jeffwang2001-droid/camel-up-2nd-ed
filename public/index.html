@@ -1,0 +1,2520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Camel Up (2nd Edition) — Multiplayer</title>
+<style>
+  :root {
+    --bg: #f6ead6;
+    --bg-deep: #ead4b0;
+    --card: #fffaf0;
+    --card-border: #d9bd8c;
+    --ink: #2c1e12;
+    --muted: #765e46;
+    --gold: #d99100;
+    --gold-dark: #a66a00;
+    --oasis: #1e8268;
+    --danger: #c43c2b;
+    --shadow: 0 8px 24px rgba(64, 38, 12, 0.12);
+    --radius: 14px;
+
+    --c-blue: #2563eb;
+    --c-green: #16a34a;
+    --c-yellow: #eab308;
+    --c-red: #dc2626;
+    --c-purple: #9333ea;
+    --c-black: #1f2937;
+    --c-white: #f8fafc;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 10%, rgba(255, 221, 148, 0.45), transparent 45%),
+      radial-gradient(circle at 88% 85%, rgba(217, 145, 0, 0.18), transparent 45%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  button, input, select { font-family: inherit; font-size: 14px; }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #e09f1f, #b97506); color: #fff; box-shadow: 0 4px 12px rgba(185, 117, 6, 0.28); }
+  .btn-oasis { background: linear-gradient(135deg, #1f9275, #146a54); color: #fff; }
+  .btn-danger { background: linear-gradient(135deg, #d64535, #a92a1c); color: #fff; }
+  .btn-soft { background: #f2e2c6; color: var(--ink); border: 1px solid var(--card-border); }
+  .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+  .hidden { display: none !important; }
+
+  /* Gold Coin Inline Icon */
+  .coin-ico {
+    display: inline-block;
+    vertical-align: -3px;
+    flex-shrink: 0;
+  }
+
+  /* Top Bar */
+  .topbar {
+    background: rgba(44, 30, 18, 0.94);
+    color: #fff6e6;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.2);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.2px;
+  }
+  .brand small {
+    font-weight: 600;
+    font-size: 11px;
+    background: rgba(255, 200, 87, 0.2);
+    color: #ffd372;
+    padding: 2px 7px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 200, 87, 0.35);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #9ca3af; }
+  .dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .dot.sync { background: #f59e0b; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2c1e12;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13.5px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+    z-index: 999;
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  /* Landing & Lobby */
+  .center-wrap { max-width: 900px; margin: 28px auto; padding: 0 16px 40px; }
+  .hero { text-align: center; margin-bottom: 22px; }
+  .hero h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 38px); color: #3a230e; }
+  .hero p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 12.5px; font-weight: 700; color: var(--muted);
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--card-border);
+    border-radius: 10px; background: #fff; color: var(--ink); outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+
+  .avatar-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .avatar-opt {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 2px solid transparent; background: #f3e4ca;
+    font-size: 20px; cursor: pointer; display: grid; place-items: center;
+  }
+  .avatar-opt.selected { border-color: var(--gold); background: #fff1cc; }
+
+  .invite-banner {
+    background: #e7f6f1; border: 1.5px solid #9dd5c4; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 14px; color: #134e3e; font-weight: 600; font-size: 14px;
+  }
+
+  /* Lobby */
+  .lobby-header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #ead8b8; margin-bottom: 16px;
+  }
+  .room-code-big {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 26px; font-weight: 900; letter-spacing: 3px;
+    color: var(--gold-dark); background: #fff1cf; padding: 4px 12px;
+    border-radius: 10px; border: 1.5px dashed var(--gold);
+  }
+  .player-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .lobby-player {
+    background: #fff; border: 1.5px solid #e7d2ad; border-radius: 12px;
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .lp-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lp-avatar { font-size: 24px; }
+  .lp-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-sub { font-size: 11.5px; color: var(--muted); }
+  .host-controls {
+    background: #faf0dc; border: 1px solid #e4cca0; border-radius: 12px;
+    padding: 14px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px;
+  }
+
+  /* Game Layout */
+  .game-shell {
+    max-width: 1400px;
+    margin: 14px auto 36px;
+    padding: 0 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) minmax(320px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1040px) { .game-shell { grid-template-columns: 1fr; } }
+
+  /* Turn Banner */
+  .turn-banner {
+    background: var(--card); border: 2px solid var(--card-border); border-radius: 14px;
+    padding: 11px 16px; margin-bottom: 12px; display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: var(--shadow);
+  }
+  .turn-banner.your-turn {
+    border-color: var(--oasis);
+    background: linear-gradient(90deg, #e8f8f2, #fffaf0);
+  }
+  .turn-title { font-weight: 800; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+  .turn-event { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .thinking-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+    padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  /* 5x5 Circular Desert Board */
+  .board-wrap {
+    background: #e9cf9f;
+    border: 3px solid #c39a5b;
+    border-radius: 18px;
+    padding: 10px;
+    box-shadow: var(--shadow);
+  }
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(112px, auto));
+    gap: 7px;
+  }
+  .space {
+    background: linear-gradient(180deg, #fff6e5, #f5e1bd);
+    border: 1.5px solid #cfa96d;
+    border-radius: 11px;
+    padding: 5px 6px 6px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 112px;
+    transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .space.space-1 { border-color: #16a34a; background: linear-gradient(180deg, #f2fbf4, #e3f4e8); }
+  .space.space-16 { border-color: #dc2626; background: linear-gradient(180deg, #fff3f2, #fde2df); }
+  .space.selectable {
+    cursor: pointer;
+    border: 2.5px dashed var(--oasis);
+    background: #e7f9f2;
+    box-shadow: 0 0 0 3px rgba(30, 130, 104, 0.22);
+  }
+  .space.selectable.boo-mode {
+    border-color: var(--danger);
+    background: #fef0ee;
+    box-shadow: 0 0 0 3px rgba(196, 60, 43, 0.22);
+  }
+  .space.selectable:hover { transform: scale(1.03); z-index: 3; }
+
+  /* Step highlight during slow camel movement */
+  .space.step-active {
+    border: 2.5px solid #f59e0b !important;
+    background: linear-gradient(180deg, #fffbe6, #fde68a) !important;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.34), 0 6px 16px rgba(180, 83, 9, 0.22);
+    transform: scale(1.03);
+    z-index: 5;
+  }
+  .space.step-cheer {
+    border: 2.5px solid #10b981 !important;
+    background: linear-gradient(180deg, #ecfdf5, #a7f3d0) !important;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35);
+    z-index: 5;
+  }
+  .space.step-boo {
+    border: 2.5px solid #ef4444 !important;
+    background: linear-gradient(180deg, #fef2f2, #fecaca) !important;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+    z-index: 5;
+  }
+  .space.step-settled {
+    animation: settleGlow 0.7s ease-out;
+  }
+  @keyframes settleGlow {
+    0% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.45); }
+    100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  }
+
+  .space-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #8a6a42;
+    z-index: 1;
+  }
+  .finish-tag {
+    font-size: 9px;
+    background: #2c1e12;
+    color: #fff;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+  }
+  .stack-count-pill {
+    font-size: 9.5px;
+    font-weight: 900;
+    background: rgba(92, 55, 12, 0.14);
+    color: #5c370c;
+    padding: 1px 5px;
+    border-radius: 99px;
+    border: 1px solid rgba(138, 106, 66, 0.35);
+  }
+
+  /* =========================================================================
+     3D STACKED WOODEN CAMEL MEEPLES
+     ========================================================================= */
+  .camel-stack-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: 12px;
+    padding-bottom: 5px;
+    margin-top: auto;
+    min-height: 62px;
+  }
+  .camel-ground-shadow {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 78%;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(64, 38, 12, 0.34) 0%, rgba(64, 38, 12, 0) 74%);
+    pointer-events: none;
+  }
+  .camel-stack-col {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    width: 100%;
+    position: relative;
+  }
+  .camel-meeple {
+    position: relative;
+    width: 84px;
+    max-width: 100%;
+    height: 36px;
+    margin-top: -11px;
+    transition: margin-top 0.2s ease, transform 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+    filter: drop-shadow(0 4px 3px rgba(34, 18, 4, 0.34));
+    user-select: none;
+  }
+  .camel-meeple:last-child { margin-top: 0; } /* Top-most camel in column-reverse */
+  .camel-meeple:first-child { filter: drop-shadow(0 3px 2px rgba(34, 18, 4, 0.28)); }
+  .space:hover .camel-stack-col .camel-meeple { margin-top: -5px; }
+  .space:hover .camel-stack-col .camel-meeple:last-child { margin-top: 0; }
+
+  .camel-meeple svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* Floating TOP badge directly above the highest camel in a stack of 2+ */
+  .top-crown-badge {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #2c1e12, #5c370c);
+    color: #ffd372;
+    border: 1.5px solid #f4c152;
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  /* Lift-off highlight on the moving camel unit right before takeoff */
+  .camel-meeple.lifting-unit {
+    transform: translateY(-7px) scale(1.08) !important;
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95)) drop-shadow(0 10px 8px rgba(44, 30, 18, 0.42)) !important;
+    z-index: 40 !important;
+  }
+
+  /* Color utility classes for tickets, badges, chips */
+  .camel-blue { background: var(--c-blue); color: #fff; }
+  .camel-green { background: var(--c-green); color: #fff; }
+  .camel-yellow { background: var(--c-yellow); color: #2c1e12; }
+  .camel-red { background: var(--c-red); color: #fff; }
+  .camel-purple { background: var(--c-purple); color: #fff; }
+  .camel-black { background: var(--c-black); color: #fff; border: 1px solid #9ca3af; }
+  .camel-white { background: var(--c-white); color: #111827; border: 1.5px solid #475569; }
+
+  .spec-tile {
+    margin-top: 4px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .spec-cheer { background: #d1fae5; color: #065f46; border: 1.5px solid #10b981; }
+  .spec-boo { background: #fee2e2; color: #991b1b; border: 1.5px solid #ef4444; }
+  .spec-tile.tile-pulse {
+    animation: tilePulseAnim 0.55s ease-in-out 2;
+  }
+  @keyframes tilePulseAnim {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); box-shadow: 0 0 14px rgba(245, 158, 11, 0.75); }
+  }
+
+  /* Central 3x3 Courtyard */
+  .courtyard {
+    grid-column: 2 / 5;
+    grid-row: 2 / 5;
+    background: radial-gradient(circle at center, rgba(255, 248, 225, 0.96), rgba(242, 217, 167, 0.94));
+    border: 2px solid #c99d57;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .court-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .leg-badge { font-weight: 900; font-size: 15px; color: #5c370c; }
+  .rankings-strip { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .rank-dot { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; color: #fff; }
+  .rank-dot.camel-yellow { color: #2c1e12; }
+
+  .pyramid-center { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .pyramid-btn {
+    background: linear-gradient(145deg, #eab02a, #b67005);
+    color: #fff;
+    border: 2px solid #fff3c4;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(154, 93, 4, 0.32);
+    transition: transform 0.1s ease, filter 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pyramid-btn:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.06); }
+  .pyramid-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* =========================================================================
+     PHYSICAL MINI DICE IN COURTYARD TENTS
+     ========================================================================= */
+  .dice-tents { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .die-tent {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    border: 1.5px dashed #b99357;
+    background: rgba(255, 255, 255, 0.55);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #9b7a4b;
+    position: relative;
+  }
+  .die-tent.physical-die {
+    border-style: solid;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.42);
+    padding: 7px;
+    box-shadow:
+      0 5px 10px rgba(44, 30, 18, 0.34),
+      inset 0 2px 4px rgba(255, 255, 255, 0.42),
+      inset 0 -4px 6px rgba(0, 0, 0, 0.28);
+    animation: miniDiePop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  @keyframes miniDiePop {
+    0% { transform: scale(0.45) rotate(-14deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .die-tent.physical-die::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 8px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0) 52%);
+    pointer-events: none;
+  }
+  .die-tent.physical-die.die-face-blue       { background: linear-gradient(145deg, #3b82f6, #1d4ed8); border-color: #93c5fd; }
+  .die-tent.physical-die.die-face-green      { background: linear-gradient(145deg, #22c55e, #15803d); border-color: #86efac; }
+  .die-tent.physical-die.die-face-yellow     { background: linear-gradient(145deg, #fde047, #ca8a04); border-color: #fef08a; }
+  .die-tent.physical-die.die-face-red        { background: linear-gradient(145deg, #ef4444, #b91c1c); border-color: #fca5a5; }
+  .die-tent.physical-die.die-face-purple     { background: linear-gradient(145deg, #a855f7, #7e22ce); border-color: #d8b4fe; }
+  .die-tent.physical-die.die-face-grey-black { background: linear-gradient(145deg, #94a3b8, #475569); border-color: #1f2937; }
+  .die-tent.physical-die.die-face-grey-white { background: linear-gradient(145deg, #94a3b8, #475569); border-color: #f8fafc; }
+
+  .mini-die-pips {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    place-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .mini-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .die-face-yellow .mini-pip {
+    background: #2c1e12;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 1px 1px rgba(255,255,255,0.4);
+  }
+  .die-face-grey-black .mini-pip {
+    background: #0f172a;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .die-face-grey-white .mini-pip {
+    background: #ffffff;
+    border: 1px solid rgba(15,23,42,0.3);
+  }
+
+  .court-bottom {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; color: #6b4f2d;
+    border-top: 1px solid rgba(185, 147, 87, 0.45); padding-top: 8px; flex-wrap: wrap;
+  }
+
+  /* Side Panel */
+  .side-col { display: flex; flex-direction: column; gap: 12px; }
+  .panel {
+    background: var(--card); border: 1.5px solid var(--card-border);
+    border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+  }
+  .panel h3 {
+    margin: 0 0 10px; font-size: 14px; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); display: flex;
+    align-items: center; justify-content: space-between;
+  }
+
+  .action-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab-btn {
+    flex: 1 1 auto; padding: 7px 9px; border-radius: 8px;
+    border: 1.5px solid var(--card-border); background: #f7ead2;
+    color: var(--ink); font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .tab-btn.active { background: #2c1e12; color: #ffd98a; border-color: #2c1e12; }
+
+  .ticket-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .ticket-btn {
+    border: none; border-radius: 10px; padding: 9px 4px; color: #fff; font-weight: 800;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.16); transition: transform 0.08s ease;
+  }
+  .ticket-btn.camel-yellow { color: #2c1e12; }
+  .ticket-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .ticket-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .ticket-val { font-size: 18px; line-height: 1.1; }
+  .ticket-rem { font-size: 10px; opacity: 0.9; }
+
+  .finish-cards { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fcard {
+    padding: 7px 11px; border-radius: 8px; font-weight: 800; font-size: 12px;
+    color: #fff; border: 2.5px solid transparent; cursor: pointer; text-transform: uppercase;
+  }
+  .fcard.camel-yellow { color: #2c1e12; }
+  .fcard.selected { border-color: #111827; box-shadow: 0 0 0 2px #ffd372; transform: translateY(-2px); }
+
+  /* Scoreboard */
+  .sb-list { display: flex; flex-direction: column; gap: 7px; }
+  .sb-row {
+    background: #fff; border: 1.5px solid #ead8b8; border-radius: 10px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .sb-row.active-turn { border-color: var(--gold); background: #fff9e8; box-shadow: 0 0 0 2px rgba(217, 145, 0, 0.18); }
+  .sb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sb-name { font-weight: 800; font-size: 13.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sb-money {
+    font-weight: 900; font-size: 14px; color: #8f5600; background: #fef0c7;
+    padding: 2px 8px; border-radius: 99px; border: 1px solid #f2c86b;
+  }
+  .sb-meta { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: var(--muted); align-items: center; }
+  .mini-tag { padding: 1px 6px; border-radius: 5px; font-weight: 800; font-size: 10.5px; color: #fff; }
+  .mini-tag.camel-yellow { color: #2c1e12; }
+  .mini-neutral {
+    background: #efe2cb; color: #553f28; padding: 1px 6px; border-radius: 5px;
+    font-weight: 700; font-size: 10.5px; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .mini-coin-badge {
+    background: #fef3c7; color: #854d0e; border: 1px solid #eab308;
+    padding: 1px 6px; border-radius: 5px; font-weight: 800; font-size: 10.5px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+
+  /* Log */
+  .log-box { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .log-item {
+    font-size: 12.5px; line-height: 1.38; padding: 6px 8px; border-radius: 8px;
+    background: #faf2e3; border-left: 3px solid #cbb184;
+  }
+  .log-item.roll { border-left-color: #d99100; }
+  .log-item.leg { border-left-color: #1e8268; background: #e8f6f0; font-weight: 700; }
+  .log-item.finish { border-left-color: #dc2626; background: #fef2f2; font-weight: 700; }
+  .log-thinking {
+    margin-top: 3px; font-size: 11px; color: #6b4f2d;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(255,255,255,0.65); padding: 2px 6px; border-radius: 5px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(24, 15, 7, 0.68);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 120;
+  }
+  .modal {
+    background: var(--card); border: 2px solid var(--gold); border-radius: 18px;
+    max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto;
+    padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  }
+  .modal h2 { margin: 0 0 10px; }
+  .summary-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px; }
+  .summary-table th, .summary-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #ead8b8; }
+  .summary-table th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
+  .gain { color: #15803d; font-weight: 800; }
+  .loss { color: #b91c1c; font-weight: 800; }
+
+  /* =========================================================================
+     SINGLE-COLOR DICE ROLL ANIMATION OVERLAY
+     ========================================================================= */
+  .roll-overlay {
+    position: fixed; inset: 0; z-index: 250; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(24, 15, 7, 0.34), rgba(24, 15, 7, 0.16));
+    opacity: 0; transition: opacity 0.32s ease;
+  }
+  .roll-overlay.active { opacity: 1; }
+  .roll-overlay.fading { opacity: 0; transition: opacity 0.5s ease; }
+
+  .roll-top-banner {
+    position: fixed; top: 66px; left: 50%;
+    transform: translateX(-50%) translateY(-28px) scale(0.92); opacity: 0;
+    max-width: min(92vw, 760px); text-align: center;
+    background: linear-gradient(135deg, rgba(44, 30, 18, 0.96), rgba(78, 49, 20, 0.96));
+    border: 2.5px solid #f4c152; border-radius: 18px; padding: 14px 28px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 0 4px rgba(244, 193, 82, 0.18);
+    transition: transform 0.32s cubic-bezier(0.2, 1.25, 0.35, 1), opacity 0.28s ease;
+  }
+  .roll-top-banner.visible { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+  .roll-top-banner.fading {
+    transform: translateX(-50%) translateY(-16px) scale(0.96); opacity: 0;
+    transition: transform 0.46s ease, opacity 0.46s ease;
+  }
+  .roll-top-title {
+    font-size: clamp(22px, 4vw, 42px); font-weight: 900; line-height: 1.12;
+    letter-spacing: 0.6px; color: #fff8e7; text-transform: uppercase;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  }
+  .roll-top-title .accent-gold { color: #ffd372; }
+  .roll-top-sub { margin-top: 5px; font-size: clamp(13px, 1.8vw, 17px); font-weight: 700; color: #f3dcaf; }
+
+  .roll-die-stage {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; opacity: 0; transform: scale(0.32);
+    transition: transform 0.32s cubic-bezier(0.22, 1.38, 0.36, 1), opacity 0.24s ease;
+    perspective: 700px;
+  }
+  .roll-die-stage.visible { opacity: 1; transform: scale(1); }
+  .roll-die-stage.fading {
+    opacity: 0; transform: scale(0.76);
+    transition: transform 0.5s ease, opacity 0.5s ease;
+  }
+
+  .roll-burst-ring {
+    position: absolute; width: 156px; height: 156px; border-radius: 34px;
+    border: 4px solid #ffd372; opacity: 0; transform: scale(0.85); pointer-events: none;
+  }
+  .roll-burst-ring.pop { animation: burstRing 0.65s ease-out forwards; }
+  @keyframes burstRing {
+    0% { opacity: 0.95; transform: scale(0.92); }
+    100% { opacity: 0; transform: scale(1.75); }
+  }
+
+  .roll-big-die {
+    width: 148px; height: 148px; border-radius: 28px; padding: 20px;
+    position: relative; display: grid; place-items: center;
+    box-shadow:
+      0 22px 46px rgba(0, 0, 0, 0.48),
+      inset 0 5px 10px rgba(255, 255, 255, 0.38),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.28);
+    border: 3px solid rgba(255, 255, 255, 0.32);
+    transform-style: preserve-3d;
+  }
+  .roll-big-die::after {
+    content: ""; position: absolute; inset: 6px; border-radius: 22px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 48%);
+    pointer-events: none;
+  }
+  .roll-big-die.rolling { animation: dieTumble 0.42s linear infinite; }
+  .roll-big-die.landed { animation: dieLand 0.42s cubic-bezier(0.22, 1.45, 0.36, 1) forwards; }
+  @keyframes dieTumble {
+    0%   { transform: rotate(0deg) rotateX(0deg) rotateY(0deg) scale(1); }
+    25%  { transform: rotate(90deg) rotateX(24deg) rotateY(-20deg) scale(1.07); }
+    50%  { transform: rotate(180deg) rotateX(-18deg) rotateY(22deg) scale(0.96); }
+    75%  { transform: rotate(270deg) rotateX(20deg) rotateY(16deg) scale(1.06); }
+    100% { transform: rotate(360deg) rotateX(0deg) rotateY(0deg) scale(1); }
+  }
+  @keyframes dieLand {
+    0%   { transform: scale(1.22) rotate(-10deg); }
+    55%  { transform: scale(0.94) rotate(3deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .roll-big-die.die-face-blue       { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+  .roll-big-die.die-face-green      { background: linear-gradient(145deg, #22c55e, #15803d); }
+  .roll-big-die.die-face-yellow     { background: linear-gradient(145deg, #fde047, #ca8a04); border-color: rgba(255,255,255,0.55); }
+  .roll-big-die.die-face-red        { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+  .roll-big-die.die-face-purple     { background: linear-gradient(145deg, #a855f7, #7e22ce); }
+  .roll-big-die.die-face-grey-black { background: linear-gradient(145deg, #94a3b8, #475569); border-color: #1f2937; }
+  .roll-big-die.die-face-grey-white { background: linear-gradient(145deg, #94a3b8, #475569); border-color: #f8fafc; }
+
+  .roll-die-pips {
+    width: 100%; height: 100%; display: grid;
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    place-items: center; position: relative; z-index: 1;
+  }
+  .die-pip {
+    width: 24px; height: 24px; border-radius: 50%; background: #ffffff;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.32), 0 2px 4px rgba(0,0,0,0.22);
+  }
+  .die-face-yellow .die-pip { background: #2c1e12; box-shadow: inset 0 2px 4px rgba(0,0,0,0.55), 0 1px 2px rgba(255,255,255,0.35); }
+  .die-face-grey-black .die-pip { background: #0f172a; border: 2px solid rgba(255,255,255,0.22); }
+  .die-face-grey-white .die-pip { background: #ffffff; border: 2px solid rgba(15,23,42,0.28); }
+
+  .roll-die-caption {
+    margin-top: 16px; padding: 7px 18px; border-radius: 999px;
+    background: rgba(44, 30, 18, 0.92); color: #fff8e7;
+    border: 2px solid rgba(244, 193, 82, 0.85); font-weight: 900; font-size: 16px;
+    letter-spacing: 0.7px; text-transform: uppercase; box-shadow: 0 8px 20px rgba(0,0,0,0.32);
+    opacity: 0; transform: translateY(8px); transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+  .roll-die-caption.visible { opacity: 1; transform: translateY(0); }
+
+  /* =========================================================================
+     FLOATING CAMEL STEP-BY-STEP MOVEMENT LAYER
+     ========================================================================= */
+  .camel-flight-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 230;
+    pointer-events: none;
+  }
+  .flying-camel-unit {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 90px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    transform-origin: center bottom;
+    will-change: transform;
+    filter: drop-shadow(0 12px 14px rgba(44, 30, 18, 0.45)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.75));
+  }
+  .flying-camel-unit .camel-meeple {
+    width: 88px;
+    height: 38px;
+    margin-top: -11px;
+  }
+  .flying-camel-unit .camel-meeple:last-child { margin-top: 0; }
+
+  .flight-step-pill {
+    position: absolute;
+    top: -32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #2c1e12, #6b4114);
+    color: #ffd372;
+    border: 2px solid #f4c152;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.32);
+  }
+  .flight-step-pill.cheer-callout {
+    background: linear-gradient(135deg, #065f46, #10b981);
+    color: #fff;
+    border-color: #a7f3d0;
+  }
+  .flight-step-pill.boo-callout {
+    background: linear-gradient(135deg, #991b1b, #ef4444);
+    color: #fff;
+    border-color: #fecaca;
+  }
+
+  /* =========================================================================
+     SMOOTH NON-BLOCKING TURN TRANSITION BANNER
+     ========================================================================= */
+  .turn-toast-banner {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-22px) scale(0.92);
+    opacity: 0;
+    z-index: 210;
+    pointer-events: none;
+    padding: 12px 30px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(44, 30, 18, 0.95), rgba(78, 49, 20, 0.95));
+    border: 2.5px solid #f4c152;
+    color: #fff8e7;
+    font-size: clamp(19px, 3vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 0 0 4px rgba(244, 193, 82, 0.16);
+    white-space: nowrap;
+    transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.35, 1), opacity 0.28s ease;
+  }
+  .turn-toast-banner.your-turn-callout {
+    background: linear-gradient(135deg, rgba(16, 108, 84, 0.96), rgba(30, 145, 115, 0.96));
+    border-color: #fde68a;
+    color: #ffffff;
+    box-shadow: 0 14px 36px rgba(16, 108, 84, 0.42), 0 0 0 4px rgba(253, 230, 138, 0.25);
+  }
+  .turn-toast-banner.show {
+    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1;
+  }
+  .turn-toast-banner.hide {
+    transform: translateX(-50%) translateY(-14px) scale(0.95);
+    opacity: 0;
+    transition: transform 0.38s ease, opacity 0.38s ease;
+  }
+
+  @media (max-width: 640px) {
+    .board-grid { grid-template-rows: repeat(5, minmax(92px, auto)); gap: 4px; }
+    .space { min-height: 92px; padding: 3px 4px; }
+    .camel-meeple { width: 62px; height: 28px; margin-top: -9px; }
+    .die-tent { width: 38px; height: 38px; }
+    .mini-pip { width: 6px; height: 6px; }
+    .roll-top-banner { top: 58px; padding: 11px 18px; }
+    .roll-big-die { width: 120px; height: 120px; padding: 16px; border-radius: 22px; }
+    .die-pip { width: 20px; height: 20px; }
+    .roll-burst-ring { width: 126px; height: 126px; border-radius: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span>🐪 Camel Up</span>
+    <small>2nd Edition</small>
+  </div>
+  <div class="topbar-right">
+    <span id="connPill" class="pill hidden"><span id="connDot" class="dot"></span><span id="connText">Connecting</span></span>
+    <span id="roomPill" class="pill hidden">Room: <strong id="topRoomCode"></strong></span>
+    <button id="topCopyBtn" class="btn btn-primary btn-sm hidden">🔗 Copy Invite Link</button>
+    <button id="topLeaveBtn" class="btn btn-soft btn-sm hidden">Leave</button>
+  </div>
+</header>
+
+<!-- HOME / JOIN VIEW -->
+<main id="homeView" class="center-wrap">
+  <div class="hero">
+    <h1>🐪 Camel Up — 2nd Edition</h1>
+    <p>6-Die Pyramid · Crazy Black &amp; White Camels · Spectator Tiles · 6+ Partnerships · Smart AI Bots</p>
+  </div>
+
+  <div id="inviteBanner" class="invite-banner hidden"></div>
+
+  <div class="home-grid">
+    <div class="card" id="createCard">
+      <h2 style="margin-top:0;">Create a Room</h2>
+      <div class="field">
+        <label>Your Name</label>
+        <input id="createName" type="text" maxlength="20" placeholder="e.g. Player 1" />
+      </div>
+      <div class="field">
+        <label>Avatar</label>
+        <div class="avatar-row" id="createAvatars"></div>
+      </div>
+      <button id="createRoomBtn" class="btn btn-primary" style="width:100%;">✨ Create New Room</button>
+    </div>
+
+    <div class="card" id="joinCard">
+      <h2 style="margin-top:0;">Join a Room</h2>
+      <div class="field">
+        <label>Room Code</label>
+        <input id="joinCode" type="text" maxlength="10" placeholder="e.g. K7M9P2" style="text-transform:uppercase; font-weight:800; letter-spacing:2px;" />
+      </div>
+      <div class="field">
+        <label>Your Name</label>
+        <input id="joinName" type="text" maxlength="20" placeholder="e.g. Sam" />
+      </div>
+      <div class="field">
+        <label>Avatar</label>
+        <div class="avatar-row" id="joinAvatars"></div>
+      </div>
+      <button id="joinRoomBtn" class="btn btn-oasis" style="width:100%;">🚪 Join Room</button>
+    </div>
+  </div>
+</main>
+
+<!-- LOBBY VIEW -->
+<section id="lobbyView" class="center-wrap hidden">
+  <div class="card">
+    <div class="lobby-header">
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Share this link with friends in Chrome</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:6px; flex-wrap:wrap;">
+          <span class="room-code-big" id="lobbyCode"></span>
+          <button id="lobbyCopyLinkBtn" class="btn btn-primary">🔗 Copy Invite Link</button>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div id="lobbyCount" style="font-weight:800; font-size:16px;">1 / 8 Players</div>
+        <div id="lobbyPartnerHint" style="font-size:12px; color:var(--muted);">Add 6+ players to unlock Partnerships</div>
+      </div>
+    </div>
+
+    <div class="player-list" id="lobbyPlayers"></div>
+
+    <div id="hostLobbyPanel" class="host-controls hidden">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <select id="botDiffSelect" style="padding:8px 10px; border-radius:9px; border:1.5px solid var(--card-border); background:#fff; font-weight:700;">
+          <option value="easy">🌱 Easy Bot</option>
+          <option value="medium" selected>🎯 Medium Bot</option>
+          <option value="hard">🦈 Hard Bot (Monte Carlo)</option>
+        </select>
+        <button id="addBotBtn" class="btn btn-soft">+ Add AI Bot</button>
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; margin-left:6px;">
+          <input type="checkbox" id="toggleBotLogLobby" /> Show Bot Thinking in Log
+        </label>
+      </div>
+      <button id="startGameBtn" class="btn btn-oasis" style="font-size:15px; padding:11px 22px;">🏁 Start Race</button>
+    </div>
+
+    <div id="guestLobbyHint" class="hidden" style="text-align:center; color:var(--muted); font-weight:600; padding:10px;">
+      Waiting for the host to start the race...
+    </div>
+  </div>
+</section>
+
+<!-- GAME VIEW -->
+<section id="gameView" class="game-shell hidden">
+  <div>
+    <div id="turnBanner" class="turn-banner">
+      <div>
+        <div class="turn-title" id="turnTitle">Loading...</div>
+        <div class="turn-event" id="turnEvent"></div>
+      </div>
+      <div id="turnRight"></div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board-grid" id="boardGrid"></div>
+    </div>
+  </div>
+
+  <div class="side-col">
+    <div class="panel" id="actionPanel">
+      <h3>
+        <span>Your Action</span>
+        <span id="yourTurnTag" style="font-size:11.5px;"></span>
+      </h3>
+      <div class="action-tabs" id="actionTabs">
+        <button class="tab-btn active" data-tab="roll">🎲 Pyramid</button>
+        <button class="tab-btn" data-tab="leg">🎟️ Leg Bet</button>
+        <button class="tab-btn" data-tab="tile">📣 Tile</button>
+        <button class="tab-btn" data-tab="overall">🏆 Overall</button>
+        <button class="tab-btn hidden" id="partnerTabBtn" data-tab="partner">🤝 Partner</button>
+      </div>
+      <div id="actionBody"></div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Players &amp; Bets</span>
+        <span id="legScoreBtnWrap"></span>
+      </h3>
+      <div class="sb-list" id="scoreboard"></div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Race Log</span>
+        <label id="hostBotLogInGame" class="hidden" style="font-size:11px; text-transform:none; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+          <input type="checkbox" id="toggleBotLogGame" /> Bot EV
+        </label>
+      </h3>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL (Leg Summary / Final Podium) -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- DICE ROLL ANIMATION OVERLAY -->
+<div id="rollOverlay" class="roll-overlay hidden" aria-live="polite">
+  <div id="rollTopBanner" class="roll-top-banner">
+    <div id="rollTopTitle" class="roll-top-title"></div>
+    <div id="rollTopSub" class="roll-top-sub"></div>
+  </div>
+  <div id="rollDieStage" class="roll-die-stage">
+    <div id="rollBurstRing" class="roll-burst-ring"></div>
+    <div id="rollBigDie" class="roll-big-die">
+      <div id="rollDiePips" class="roll-die-pips"></div>
+    </div>
+    <div id="rollDieCaption" class="roll-die-caption"></div>
+  </div>
+</div>
+
+<!-- FLOATING CAMEL FLIGHT LAYER -->
+<div id="camelFlightLayer" class="camel-flight-layer hidden"></div>
+
+<!-- NON-BLOCKING TURN TRANSITION BANNER -->
+<div id="turnToastBanner" class="turn-toast-banner" aria-live="polite"></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+  const AVATARS = ['🐪', '🏜️', '🏺', '🌴', '☀️', '🧭', '👑', '💎', '🦂', '⛺'];
+  const RACING_CAMELS = ['blue', 'green', 'yellow', 'red', 'purple'];
+  const CRAZY_CAMELS = ['black', 'white'];
+
+  const SPACE_COORDS = {
+    1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [1, 4], 5: [1, 5],
+    6: [2, 5], 7: [3, 5], 8: [4, 5],
+    9: [5, 5], 10: [5, 4], 11: [5, 3], 12: [5, 2], 13: [5, 1],
+    14: [4, 1], 15: [3, 1], 16: [2, 1]
+  };
+
+  // Authentic 3x3 pip positions for Camel Up dice (1, 2, or 3)
+  const PIP_LAYOUTS = {
+    1: [[2, 2]],
+    2: [[1, 3], [3, 1]],
+    3: [[1, 3], [2, 2], [3, 1]]
+  };
+
+  // 3D wooden camel meeple palettes
+  const MEEPLE_STYLE = {
+    blue:   { main: '#2563eb', light: '#60a5fa', dark: '#1e3a8a', stroke: '#172554', text: '#ffffff', tag: 'BLU' },
+    green:  { main: '#16a34a', light: '#4ade80', dark: '#14532d', stroke: '#052e16', text: '#ffffff', tag: 'GRN' },
+    yellow: { main: '#eab308', light: '#fde047', dark: '#a16207', stroke: '#713f12', text: '#2c1e12', tag: 'YEL' },
+    red:    { main: '#dc2626', light: '#f87171', dark: '#991b1b', stroke: '#450a0a', text: '#ffffff', tag: 'RED' },
+    purple: { main: '#9333ea', light: '#c084fc', dark: '#581c87', stroke: '#3b0764', text: '#ffffff', tag: 'PUR' },
+    black:  { main: '#1f2937', light: '#4b5563', dark: '#030712', stroke: '#9ca3af', text: '#f9fafb', tag: 'BLK ↺' },
+    white:  { main: '#f8fafc', light: '#ffffff', dark: '#cbd5e1', stroke: '#475569', text: '#111827', tag: 'WHT ↺' }
+  };
+
+  let state = null;
+  let roomId = null;
+  let playerId = null;
+  let ws = null;
+  let wsConnected = false;
+  let pollTimer = null;
+  let reconnectTimer = null;
+  let activeTab = 'roll';
+  let tileSide = 'cheer';
+  let selectedFinishCamel = null;
+  let lastSeenLegSummary = 0;
+  let finalModalShown = false;
+  let createAvatar = AVATARS[0];
+  let joinAvatar = AVATARS[1];
+
+  // Animation & Turn Transition State
+  let lastSeenRollId = null;
+  let lastAnnouncedTurnKey = null;
+  let hasInitialGameState = false;
+  let sequenceActive = false;       // true during dice roll + slow camel movement
+  let rollRequestInFlight = false;
+  let displayOverride = null;       // { track, spectatorTiles, rolledDice, hiddenCamels, liftingCamels, activeSpace, activeSpaceMode, pulseTileSpace, settledSpace }
+  let pendingLegModal = null;
+  let pendingFinalModal = null;
+  let animTimers = [];
+  let animRafs = [];
+  let turnBannerTimers = [];
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg, ms = 2800) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add('hidden'), ms);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Embossed Gold Coin SVG (replaces red triangles everywhere)
+  function renderCoinIcon(size = 15) {
+    return `<svg class="coin-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <radialGradient id="cg_${size}" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="55%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10.5" fill="url(#cg_${size})" stroke="#78350f" stroke-width="1.6"/>
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fef9c3" stroke-width="1.2" opacity="0.85"/>
+      <text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#78350f" font-family="sans-serif">+1</text>
+    </svg>`;
+  }
+
+  // 3D Wooden Camel Meeple SVG
+  function renderCamelMeeple(color, stackIdx, stackLen, isLifting = false) {
+    const st = MEEPLE_STYLE[color] || MEEPLE_STYLE.blue;
+    const isCrazy = CRAZY_CAMELS.includes(color);
+    const isTop = stackIdx === stackLen - 1;
+    const staggerX = (stackIdx % 2 === 0 ? -1 : 1) * Math.min(stackIdx * 1.5, 4);
+    const flipTransform = isCrazy ? 'translate(100,0) scale(-1,1)' : '';
+
+    const crown = (stackLen >= 2 && isTop)
+      ? `<span class="top-crown-badge">▲ TOP</span>`
+      : '';
+
+    return `
+      <div class="camel-meeple ${isLifting ? 'lifting-unit' : ''}"
+           data-camel="${color}"
+           style="z-index:${stackIdx + 2}; transform: translateX(${staggerX}px);">
+        ${crown}
+        <svg viewBox="0 0 100 44" aria-label="${color} camel">
+          <!-- Back bevel for 3D wooden thickness -->
+          <g transform="${flipTransform}">
+            <path d="M16 41 L16 29 C16 22 22 17 29 17 L35 17 C39 10 46 6 53 6 C60 6 65 11 68 17 L73 17 L77 10 C79 6 83 4 88 5 L94 7 C96 8 96 12 93 13 L86 14 L82 24 L82 41 L71 41 L71 32 C64 34 40 34 33 32 L33 41 Z"
+                  fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.88"/>
+            <!-- Main wooden body silhouette with notched straddling legs & saddle -->
+            <path d="M16 40 L16 28 C16 21 22 16 29 16 L35 16 C39 9 46 5 53 5 C60 5 65 10 68 16 L73 16 L77 9 C79 5 83 3 88 4 L94 6 C96 7 96 11 93 12 L86 13 L82 23 L82 40 L71 40 L71 31 C64 33 40 33 33 31 L33 40 Z"
+                  fill="${st.main}" stroke="${st.stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Top highlight along hump and neck -->
+            <path d="M23 19 C28 17 34 17 38 14 C42 9 47 7 53 7 C59 7 63 10 66 16"
+                  fill="none" stroke="${st.light}" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+            <!-- Eye -->
+            <circle cx="85" cy="9.5" r="1.7" fill="${st.text}" opacity="0.9"/>
+          </g>
+          <!-- Upright readable label -->
+          <text x="${isCrazy ? 49 : 51}" y="26.5" text-anchor="middle"
+                font-size="11.5" font-weight="900" letter-spacing="0.4"
+                fill="${st.text}" font-family="system-ui, -apple-system, sans-serif">${st.tag}</text>
+        </svg>
+      </div>
+    `;
+  }
+
+  // Physical Miniature Die inside Courtyard Tent
+  function renderMiniPhysicalDie(d) {
+    const faceClass = d.dieColor === 'grey'
+      ? (d.greyFace === 'black' ? 'die-face-grey-black' : 'die-face-grey-white')
+      : 'die-face-' + d.dieColor;
+    const coords = PIP_LAYOUTS[d.steps] || PIP_LAYOUTS[1];
+    const pips = coords.map(([r, c]) =>
+      `<span class="mini-pip" style="grid-row:${r}; grid-column:${c};"></span>`
+    ).join('');
+    const title = d.dieColor === 'grey'
+      ? `Grey die: ${d.greyFace} ${d.steps} (moved ${d.movedCamel})`
+      : `${d.dieColor.charAt(0).toUpperCase() + d.dieColor.slice(1)} rolled ${d.steps}`;
+    return `
+      <div class="die-tent physical-die ${faceClass}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
+        <div class="mini-die-pips">${pips}</div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // TIMERS & ANIMATION CLEANUP HELPERS
+  // =========================================================================
+  function sched(fn, ms) {
+    const id = setTimeout(() => {
+      animTimers = animTimers.filter(t => t !== id);
+      fn();
+    }, ms);
+    animTimers.push(id);
+    return id;
+  }
+
+  function clearAllSequenceAnims() {
+    while (animTimers.length) clearTimeout(animTimers.pop());
+    while (animRafs.length) cancelAnimationFrame(animRafs.pop());
+    sequenceActive = false;
+    rollRequestInFlight = false;
+    displayOverride = null;
+
+    $('rollOverlay').classList.add('hidden');
+    $('rollOverlay').classList.remove('active', 'fading');
+    $('rollTopBanner').classList.remove('visible', 'fading');
+    $('rollDieStage').classList.remove('visible', 'fading');
+    $('rollBigDie').classList.remove('rolling', 'landed');
+    $('rollBurstRing').classList.remove('pop');
+    $('rollDieCaption').classList.remove('visible');
+
+    const fl = $('camelFlightLayer');
+    fl.innerHTML = '';
+    fl.classList.add('hidden');
+  }
+
+  function clearTurnBanner() {
+    while (turnBannerTimers.length) clearTimeout(turnBannerTimers.pop());
+    const b = $('turnToastBanner');
+    b.classList.remove('show', 'hide', 'your-turn-callout');
+  }
+
+  // Smooth 0.5-second paced non-blocking turn transition banner
+  function scheduleTurnTransitionBanner(force = false) {
+    if (!state || state.phase !== 'playing' || !state.game) return;
+    if (sequenceActive) return;
+
+    const g = state.game;
+    const key = `${g.legNumber}_${g.turnNumber}_${g.currentPlayerId}`;
+    if (!force && key === lastAnnouncedTurnKey) return;
+    lastAnnouncedTurnKey = key;
+
+    const curr = state.players.find(p => p.id === g.currentPlayerId);
+    if (!curr) return;
+    const isMe = state.you && curr.id === state.you.id;
+
+    clearTurnBanner();
+    const t1 = setTimeout(() => {
+      if (!state || state.phase !== 'playing' || sequenceActive) return;
+      const b = $('turnToastBanner');
+      b.className = 'turn-toast-banner' + (isMe ? ' your-turn-callout' : '');
+      b.textContent = isMe ? '✨ YOUR TURN!' : `${curr.avatar || '🐪'} ${curr.name}'s TURN`;
+      void b.offsetWidth;
+      b.classList.add('show');
+
+      const t2 = setTimeout(() => {
+        b.classList.remove('show');
+        b.classList.add('hide');
+      }, 1150);
+      turnBannerTimers.push(t2);
+    }, 500);
+    turnBannerTimers.push(t1);
+  }
+
+  function flushDeferredModals() {
+    if (pendingFinalModal) {
+      const fin = pendingFinalModal;
+      pendingFinalModal = null;
+      pendingLegModal = null;
+      openFinalSummaryModal(fin);
+    } else if (pendingLegModal) {
+      const sum = pendingLegModal;
+      pendingLegModal = null;
+      openLegSummaryModal(sum);
+    }
+  }
+
+  // =========================================================================
+  // SEQUENTIAL DICE ROLL (SINGLE COLOR) -> SLOW STEP-BY-STEP CAMEL MOVEMENT
+  // =========================================================================
+  function renderBigDieFace(faceClass, value) {
+    const dieEl = $('rollBigDie');
+    const pipsEl = $('rollDiePips');
+    dieEl.classList.remove(
+      'die-face-blue', 'die-face-green', 'die-face-yellow',
+      'die-face-red', 'die-face-purple', 'die-face-grey-black', 'die-face-grey-white'
+    );
+    dieEl.classList.add('die-face-' + faceClass);
+    const coords = PIP_LAYOUTS[value] || PIP_LAYOUTS[1];
+    pipsEl.innerHTML = coords.map(([r, c]) =>
+      `<span class="die-pip" style="grid-row:${r}; grid-column:${c};"></span>`
+    ).join('');
+  }
+
+  function startPendingRollBanner() {
+    clearAllSequenceAnims();
+    clearTurnBanner();
+    sequenceActive = true;
+
+    const myName = state?.you?.name || 'You';
+    const overlay = $('rollOverlay');
+    const banner = $('rollTopBanner');
+
+    overlay.classList.remove('hidden', 'fading');
+    banner.classList.remove('fading');
+    $('rollTopTitle').innerHTML = `🎲 <span class="accent-gold">${escapeHtml(myName)}</span> ROLLS THE PYRAMID!`;
+    $('rollTopSub').textContent = 'Shaking the 6-die pyramid...';
+
+    void overlay.offsetWidth;
+    overlay.classList.add('active');
+    banner.classList.add('visible');
+  }
+
+  function getSpaceAnchor(spaceNum) {
+    const targetSpace = Math.min(16, Math.max(1, spaceNum));
+    const el = document.querySelector(`#boardGrid .space[data-space="${targetSpace}"]`);
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    // Anchor near bottom-center of the space; if crossing finish (17), glide slightly above #16
+    const offsetY = spaceNum === 17 ? -26 : 0;
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.bottom - 26 + offsetY
+    };
+  }
+
+  function animateHop(unitEl, fromPt, toPt, durationMs, arcHeight, dipUnder = false) {
+    return new Promise(resolve => {
+      const start = performance.now();
+      function frame(now) {
+        const rawT = Math.min(1, (now - start) / durationMs);
+        // Smooth ease-in-out cubic
+        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        const x = fromPt.x + (toPt.x - fromPt.x) * t;
+        const baseY = fromPt.y + (toPt.y - fromPt.y) * t;
+        const arc = dipUnder
+          ? Math.sin(rawT * Math.PI) * 14 // subtle downward slide underneath for Boo
+          : -Math.sin(rawT * Math.PI) * arcHeight;
+        const scale = dipUnder
+          ? 1 - Math.sin(rawT * Math.PI) * 0.08
+          : 1 + Math.sin(rawT * Math.PI) * 0.1;
+        const tilt = Math.sin(rawT * Math.PI) * (toPt.x >= fromPt.x ? 4 : -4);
+
+        unitEl.style.transform = `translate3d(${x - 45}px, ${baseY + arc - unitEl.offsetHeight}px, 0) scale(${scale}) rotate(${tilt}deg)`;
+
+        if (rawT < 1) {
+          const rafId = requestAnimationFrame(frame);
+          animRafs.push(rafId);
+        } else {
+          resolve();
+        }
+      }
+      const rafId = requestAnimationFrame(frame);
+      animRafs.push(rafId);
+    });
+  }
+
+  function sleepSeq(ms) {
+    return new Promise(resolve => sched(resolve, ms));
+  }
+
+  async function runSlowCamelMovement(roll) {
+    const movingUnit = roll.movingUnit || [roll.movedCamel];
+    const stepPath = roll.stepPath && roll.stepPath.length ? roll.stepPath : [roll.toSpace];
+
+    // 1. Lift-off highlight on preTrack
+    displayOverride = {
+      track: roll.preTrack,
+      spectatorTiles: roll.preSpectatorTiles,
+      rolledDice: roll.postRolledDice,
+      hiddenCamels: new Set(),
+      liftingCamels: new Set(movingUnit),
+      activeSpace: roll.fromSpace,
+      activeSpaceMode: 'step-active',
+      pulseTileSpace: null,
+      settledSpace: null
+    };
+    renderGame();
+    await sleepSeq(320);
+    if (!sequenceActive) return;
+
+    // 2. Spawn floating stacked 3D wooden camel unit at fromSpace
+    const fromPt = getSpaceAnchor(roll.fromSpace);
+    if (!fromPt) {
+      finishRollSequence(roll);
+      return;
+    }
+
+    // Hide moving camels from their original space while they fly
+    displayOverride.hiddenCamels = new Set(movingUnit);
+    displayOverride.liftingCamels = new Set();
+    renderGame();
+
+    const layer = $('camelFlightLayer');
+    layer.classList.remove('hidden');
+    layer.innerHTML = `
+      <div id="flyingUnit" class="flying-camel-unit">
+        ${movingUnit.map((c, idx) => renderCamelMeeple(c, idx, movingUnit.length, false)).join('')}
+        <div id="flightStepPill" class="flight-step-pill">${roll.isCrazy ? '↺' : 'STEP'} 1/${stepPath.length}</div>
+      </div>
+    `;
+    const unitEl = $('flyingUnit');
+    const pillEl = $('flightStepPill');
+    unitEl.style.transform = `translate3d(${fromPt.x - 45}px, ${fromPt.y - unitEl.offsetHeight - 8}px, 0) scale(1.06)`;
+
+    let currPt = fromPt;
+
+    // 3. Hop slowly space-by-space along stepPath (~580ms hop + 140ms pause)
+    for (let i = 0; i < stepPath.length; i++) {
+      if (!sequenceActive) return;
+      const nextSpace = stepPath[i];
+      const nextPt = getSpaceAnchor(nextSpace) || currPt;
+
+      pillEl.className = 'flight-step-pill';
+      pillEl.textContent = nextSpace === 17
+        ? '🏁 FINISH!'
+        : `${roll.isCrazy ? '↺' : 'STEP'} ${i + 1}/${stepPath.length}`;
+
+      displayOverride.activeSpace = nextSpace === 17 ? 16 : nextSpace;
+      displayOverride.activeSpaceMode = 'step-active';
+      renderGame();
+
+      await animateHop(unitEl, currPt, nextPt, 580, 36, false);
+      currPt = nextPt;
+      if (!sequenceActive) return;
+
+      if (i < stepPath.length - 1) {
+        await sleepSeq(140);
+      }
+    }
+
+    // 4. Spectator tile bounce if triggered
+    if (roll.triggeredTile && roll.bounceSpace) {
+      const isCheer = roll.triggeredTile.side === 'cheer';
+      pillEl.className = 'flight-step-pill ' + (isCheer ? 'cheer-callout' : 'boo-callout');
+      pillEl.textContent = isCheer ? '📣 +1 CHEER!' : '👎 -1 BOO!';
+
+      displayOverride.activeSpace = roll.triggeredTile.space;
+      displayOverride.activeSpaceMode = isCheer ? 'step-cheer' : 'step-boo';
+      displayOverride.pulseTileSpace = roll.triggeredTile.space;
+      renderGame();
+
+      await sleepSeq(460);
+      if (!sequenceActive) return;
+
+      const bouncePt = getSpaceAnchor(roll.bounceSpace) || currPt;
+      displayOverride.activeSpace = roll.bounceSpace === 17 ? 16 : roll.bounceSpace;
+      displayOverride.activeSpaceMode = isCheer ? 'step-cheer' : 'step-boo';
+      renderGame();
+
+      await animateHop(unitEl, currPt, bouncePt, 540, 28, !!roll.bounceUnderneath);
+      currPt = bouncePt;
+      await sleepSeq(180);
+    } else {
+      await sleepSeq(160);
+    }
+
+    if (!sequenceActive) return;
+
+    // 5. Clean settle onto postMoveTrack (and then live state) with zero flashing
+    layer.innerHTML = '';
+    layer.classList.add('hidden');
+
+    const settledSp = roll.toSpace === 17 ? 16 : roll.toSpace;
+    displayOverride = {
+      track: roll.postMoveTrack,
+      spectatorTiles: roll.preSpectatorTiles,
+      rolledDice: roll.postRolledDice,
+      hiddenCamels: new Set(),
+      liftingCamels: new Set(),
+      activeSpace: null,
+      activeSpaceMode: null,
+      pulseTileSpace: null,
+      settledSpace: settledSp
+    };
+    renderGame();
+
+    await sleepSeq(roll.wasLegEnd ? 480 : 320);
+    if (!sequenceActive) return;
+
+    finishRollSequence(roll);
+  }
+
+  function finishRollSequence() {
+    clearAllSequenceAnims();
+    renderGame();
+    if (pendingFinalModal || pendingLegModal) {
+      flushDeferredModals();
+    } else {
+      scheduleTurnTransitionBanner(true);
+    }
+  }
+
+  function playRollAndMoveSequence(roll, alreadyShowingTop = false) {
+    clearAllSequenceAnims();
+    clearTurnBanner();
+    sequenceActive = true;
+
+    // Freeze board on PRE-ROLL state while the die rolls
+    displayOverride = {
+      track: roll.preTrack,
+      spectatorTiles: roll.preSpectatorTiles,
+      rolledDice: roll.preRolledDice,
+      hiddenCamels: new Set(),
+      liftingCamels: new Set(),
+      activeSpace: null,
+      activeSpaceMode: null,
+      pulseTileSpace: null,
+      settledSpace: null
+    };
+    renderGame();
+
+    const overlay = $('rollOverlay');
+    const banner = $('rollTopBanner');
+    const stage = $('rollDieStage');
+    const dieEl = $('rollBigDie');
+    const ring = $('rollBurstRing');
+    const caption = $('rollDieCaption');
+
+    overlay.classList.remove('hidden', 'fading');
+    banner.classList.remove('fading');
+    stage.classList.remove('visible', 'fading');
+    dieEl.classList.remove('rolling', 'landed');
+    ring.classList.remove('pop');
+    caption.classList.remove('visible');
+
+    $('rollTopTitle').innerHTML = `${escapeHtml(roll.rollerAvatar || '🎲')} <span class="accent-gold">${escapeHtml(roll.rollerName)}</span> ROLLS THE PYRAMID!`;
+    $('rollTopSub').textContent = 'Shaking the 6-die pyramid...';
+
+    if (!alreadyShowingTop) {
+      void overlay.offsetWidth;
+      overlay.classList.add('active');
+      banner.classList.add('visible');
+    } else {
+      overlay.classList.add('active');
+      banner.classList.add('visible');
+    }
+
+    // Lock rolling die to ONE color (the rolled die's color), cycling only 1-3 pips!
+    const singleDieFace = roll.dieColor === 'grey'
+      ? (roll.greyFace === 'black' ? 'grey-black' : 'grey-white')
+      : roll.dieColor;
+
+    const appearDelay = alreadyShowingTop ? 120 : 240;
+    sched(() => {
+      renderBigDieFace(singleDieFace, (roll.steps % 3) + 1);
+      stage.classList.add('visible');
+      dieEl.classList.add('rolling');
+
+      // Decelerating pip-only ticks (same single die color throughout!)
+      const tickDelays = [75, 80, 90, 105, 120, 145, 175, 210];
+      let elapsed = 0;
+      tickDelays.forEach((stepMs, idx) => {
+        elapsed += stepMs;
+        sched(() => {
+          const nextPip = ((idx + roll.steps) % 3) + 1;
+          renderBigDieFace(singleDieFace, nextPip);
+        }, elapsed);
+      });
+
+      // Die lands!
+      const landAt = elapsed + 110;
+      sched(() => {
+        dieEl.classList.remove('rolling');
+        renderBigDieFace(singleDieFace, roll.steps);
+        void dieEl.offsetWidth;
+        dieEl.classList.add('landed');
+        ring.classList.add('pop');
+
+        // Reveal the physical miniature die in the courtyard tent right as the big die lands
+        if (displayOverride) {
+          displayOverride.rolledDice = roll.postRolledDice;
+          renderGame();
+        }
+
+        const camelUpper = roll.movedCamel.toUpperCase();
+        if (roll.dieColor === 'grey') {
+          const faceUpper = (roll.greyFace || roll.movedCamel).toUpperCase();
+          $('rollTopTitle').innerHTML = roll.greyException
+            ? `GREY DIE: <span class="accent-gold">${camelUpper} MOVES ${roll.steps}!</span>`
+            : `GREY DIE: <span class="accent-gold">${faceUpper} ${roll.steps}!</span>`;
+          caption.textContent = `🐪 GREY (${faceUpper}) • ${roll.steps}`;
+        } else {
+          $('rollTopTitle').innerHTML = `<span class="accent-gold">${camelUpper}</span> ROLLED A <span class="accent-gold">${roll.steps}!</span>`;
+          caption.textContent = `🐪 ${camelUpper} • ${roll.steps}`;
+        }
+
+        const unitDesc = (roll.movingUnit && roll.movingUnit.length > 1)
+          ? ` (+${roll.movingUnit.length - 1} stacked on top)`
+          : '';
+        let subLine = `${camelUpper}${unitDesc} prepares to move ${roll.steps} ${roll.isCrazy ? 'backwards' : 'forward'}...`;
+        if (roll.greyException) subLine += ' (2nd Ed. grey die rule!)';
+        $('rollTopSub').textContent = subLine;
+        caption.classList.add('visible');
+
+        // Hold briefly, then fade away overlay and begin slow step-by-step camel movement
+        sched(() => {
+          overlay.classList.add('fading');
+          banner.classList.add('fading');
+          stage.classList.add('fading');
+
+          sched(() => {
+            overlay.classList.add('hidden');
+            overlay.classList.remove('active', 'fading');
+            banner.classList.remove('visible', 'fading');
+            stage.classList.remove('visible', 'fading');
+            dieEl.classList.remove('rolling', 'landed');
+            ring.classList.remove('pop');
+            caption.classList.remove('visible');
+
+            runSlowCamelMovement(roll);
+          }, 500);
+        }, 900);
+      }, landAt);
+    }, appearDelay);
+  }
+
+  async function triggerPyramidRoll() {
+    if (rollRequestInFlight || sequenceActive) return;
+    rollRequestInFlight = true;
+    startPendingRollBanner();
+    try {
+      const res = await api(`/api/rooms/${encodeURIComponent(roomId)}/action`, 'POST', {
+        playerId,
+        action: { type: 'roll_pyramid' }
+      });
+      rollRequestInFlight = false;
+      if (res.state) {
+        applyState(res.state, true);
+      } else {
+        clearAllSequenceAnims();
+      }
+    } catch (e) {
+      rollRequestInFlight = false;
+      clearAllSequenceAnims();
+      showToast(e.message);
+    }
+  }
+
+  // =========================================================================
+  // NETWORKING & ROOM CONNECTION
+  // =========================================================================
+  function getInviteUrl() {
+    return `${window.location.origin}/?room=${encodeURIComponent(roomId)}`;
+  }
+
+  async function copyInviteLink() {
+    const url = getInviteUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Invite link copied! Send it to friends to open in Chrome.');
+    } catch {
+      const inp = document.createElement('input');
+      inp.value = url;
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      inp.remove();
+      showToast('Invite link copied!');
+    }
+  }
+
+  async function api(url, method = 'GET', body = null) {
+    const opts = { method, headers: {} };
+    if (body !== null) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(url, opts);
+    if (res.status === 304) return { unchanged: true };
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+
+  function renderAvatarPicker(containerId, selected, onSelect) {
+    const el = $(containerId);
+    el.innerHTML = AVATARS.map(a =>
+      `<button type="button" class="avatar-opt ${a === selected ? 'selected' : ''}" data-a="${a}">${a}</button>`
+    ).join('');
+    el.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        onSelect(btn.dataset.a);
+        renderAvatarPicker(containerId, btn.dataset.a, onSelect);
+      };
+    });
+  }
+
+  function updateConnBadge() {
+    const pill = $('connPill');
+    const dot = $('connDot');
+    const txt = $('connText');
+    if (!roomId) { pill.classList.add('hidden'); return; }
+    pill.classList.remove('hidden');
+    if (wsConnected) { dot.className = 'dot live'; txt.textContent = 'Live'; }
+    else { dot.className = 'dot sync'; txt.textContent = 'Syncing'; }
+  }
+
+  function startFallbackPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(async () => {
+      if (!roomId || wsConnected) return;
+      try {
+        const v = state ? state.version : 0;
+        const res = await api(`/api/rooms/${encodeURIComponent(roomId)}?playerId=${encodeURIComponent(playerId || '')}&v=${v}`);
+        if (!res.unchanged && res.roomId) applyState(res);
+      } catch {}
+    }, 1200);
+  }
+
+  function stopConnections() {
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    wsConnected = false;
+    clearInterval(pollTimer); pollTimer = null;
+    clearTimeout(reconnectTimer); reconnectTimer = null;
+    updateConnBadge();
+  }
+
+  function connectWebSocket() {
+    if (!roomId) return;
+    if (ws) { try { ws.close(); } catch {} }
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${proto}//${window.location.host}/ws?room=${encodeURIComponent(roomId)}&playerId=${encodeURIComponent(playerId || '')}`;
+    try { ws = new WebSocket(url); }
+    catch { startFallbackPolling(); return; }
+
+    ws.onopen = () => {
+      wsConnected = true;
+      updateConnBadge();
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    };
+    ws.onmessage = ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'state' && msg.state) applyState(msg.state);
+      } catch {}
+    };
+    ws.onclose = () => {
+      wsConnected = false;
+      updateConnBadge();
+      startFallbackPolling();
+      if (roomId) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectWebSocket, 2500);
+      }
+    };
+    ws.onerror = () => {
+      wsConnected = false;
+      updateConnBadge();
+      startFallbackPolling();
+    };
+  }
+
+  function enterRoom(rId, pId, initialState) {
+    roomId = rId;
+    playerId = pId;
+    localStorage.setItem(`camelup_pid_${roomId}`, playerId);
+    window.history.replaceState({}, '', `${window.location.pathname}?room=${encodeURIComponent(roomId)}`);
+    $('topRoomCode').textContent = roomId;
+    $('roomPill').classList.remove('hidden');
+    $('topCopyBtn').classList.remove('hidden');
+    $('topLeaveBtn').classList.remove('hidden');
+    lastSeenLegSummary = 0;
+    finalModalShown = false;
+    lastSeenRollId = null;
+    lastAnnouncedTurnKey = null;
+    hasInitialGameState = false;
+    pendingLegModal = null;
+    pendingFinalModal = null;
+    clearAllSequenceAnims();
+    clearTurnBanner();
+    applyState(initialState);
+    connectWebSocket();
+  }
+
+  function leaveRoom() {
+    stopConnections();
+    clearAllSequenceAnims();
+    clearTurnBanner();
+    pendingLegModal = null;
+    pendingFinalModal = null;
+    lastSeenRollId = null;
+    lastAnnouncedTurnKey = null;
+    hasInitialGameState = false;
+    roomId = null;
+    playerId = null;
+    state = null;
+    window.history.replaceState({}, '', window.location.pathname);
+    $('roomPill').classList.add('hidden');
+    $('topCopyBtn').classList.add('hidden');
+    $('topLeaveBtn').classList.add('hidden');
+    $('lobbyView').classList.add('hidden');
+    $('gameView').classList.add('hidden');
+    $('modalBackdrop').classList.add('hidden');
+    $('homeView').classList.remove('hidden');
+    $('inviteBanner').classList.add('hidden');
+  }
+
+  async function sendAction(action) {
+    try {
+      const res = await api(`/api/rooms/${encodeURIComponent(roomId)}/action`, 'POST', {
+        playerId,
+        action
+      });
+      if (res.state) applyState(res.state);
+    } catch (e) {
+      showToast(e.message);
+    }
+  }
+
+  function applyState(newState, fromOwnRollClick = false) {
+    state = newState;
+    $('homeView').classList.add('hidden');
+
+    if (state.phase === 'lobby') {
+      hasInitialGameState = false;
+      lastSeenRollId = null;
+      lastAnnouncedTurnKey = null;
+      clearAllSequenceAnims();
+      clearTurnBanner();
+      $('gameView').classList.add('hidden');
+      $('lobbyView').classList.remove('hidden');
+      $('modalBackdrop').classList.add('hidden');
+      renderLobby();
+    } else {
+      $('lobbyView').classList.add('hidden');
+      $('gameView').classList.remove('hidden');
+
+      const lr = state.game && state.game.lastRoll;
+      let triggeredNewRoll = false;
+
+      if (!hasInitialGameState) {
+        hasInitialGameState = true;
+        lastSeenRollId = lr ? lr.id : null;
+        if (state.game.lastLegSummary) {
+          lastSeenLegSummary = state.game.lastLegSummary.legNumber;
+        }
+        // Show initial turn banner smoothly when the race begins
+        scheduleTurnTransitionBanner(true);
+      } else if (lr && lr.id !== lastSeenRollId) {
+        lastSeenRollId = lr.id;
+        triggeredNewRoll = true;
+        playRollAndMoveSequence(lr, fromOwnRollClick);
+      }
+
+      if (!triggeredNewRoll) {
+        renderGame();
+        if (!sequenceActive) {
+          scheduleTurnTransitionBanner(false);
+        }
+      }
+
+      if (state.phase === 'playing' && state.game.lastLegSummary && state.game.lastLegSummary.legNumber > lastSeenLegSummary) {
+        lastSeenLegSummary = state.game.lastLegSummary.legNumber;
+        if (sequenceActive) pendingLegModal = state.game.lastLegSummary;
+        else openLegSummaryModal(state.game.lastLegSummary);
+      }
+      if (state.phase === 'finished' && state.game.finalSummary && !finalModalShown) {
+        finalModalShown = true;
+        if (sequenceActive) pendingFinalModal = state.game.finalSummary;
+        else openFinalSummaryModal(state.game.finalSummary);
+      }
+    }
+  }
+
+  // =========================================================================
+  // LOBBY RENDERER
+  // =========================================================================
+  function renderLobby() {
+    const isHost = state.you && state.you.isHost;
+    $('lobbyCode').textContent = state.roomId;
+    $('lobbyCount').textContent = `${state.players.length} / 8 Players`;
+    $('lobbyPartnerHint').textContent = state.players.length >= 6
+      ? '🤝 6+ Players: Betting Partnerships ENABLED!'
+      : 'Add 6+ players to unlock 2nd Ed. Betting Partnerships';
+
+    $('lobbyPlayers').innerHTML = state.players.map(p => {
+      const isMe = state.you && p.id === state.you.id;
+      const isRoomHost = p.id === state.hostId;
+      const botControls = (isHost && p.isBot) ? `
+        <div style="display:flex; align-items:center; gap:4px;">
+          <select class="bot-diff-edit" data-bot="${p.id}" style="padding:3px 5px; border-radius:6px; border:1px solid var(--card-border); font-size:11.5px; font-weight:700;">
+            <option value="easy" ${p.difficulty === 'easy' ? 'selected' : ''}>🌱 Easy</option>
+            <option value="medium" ${p.difficulty === 'medium' ? 'selected' : ''}>🎯 Med</option>
+            <option value="hard" ${p.difficulty === 'hard' ? 'selected' : ''}>🦈 Hard</option>
+          </select>
+          <button class="btn btn-soft btn-sm bot-del" data-bot="${p.id}" title="Remove bot">✕</button>
+        </div>
+      ` : '';
+      return `
+        <div class="lobby-player">
+          <div class="lp-left">
+            <span class="lp-avatar">${escapeHtml(p.avatar)}</span>
+            <div style="min-width:0;">
+              <div class="lp-name">${escapeHtml(p.name)} ${isMe ? '(You)' : ''}</div>
+              <div class="lp-sub">${isRoomHost ? '👑 Host' : p.isBot ? `AI Bot · ${p.difficulty.toUpperCase()}` : (p.connected ? '🟢 Ready' : '⚪ Offline')}</div>
+            </div>
+          </div>
+          ${botControls}
+        </div>
+      `;
+    }).join('');
+
+    $('lobbyPlayers').querySelectorAll('.bot-diff-edit').forEach(sel => {
+      sel.onchange = () => sendAction({ type: 'set_bot_difficulty', botId: sel.dataset.bot, difficulty: sel.value });
+    });
+    $('lobbyPlayers').querySelectorAll('.bot-del').forEach(btn => {
+      btn.onclick = () => sendAction({ type: 'remove_bot', botId: btn.dataset.bot });
+    });
+
+    if (isHost) {
+      $('hostLobbyPanel').classList.remove('hidden');
+      $('guestLobbyHint').classList.add('hidden');
+      $('addBotBtn').disabled = state.players.length >= 8;
+      $('startGameBtn').disabled = state.players.length < 2;
+      $('toggleBotLogLobby').checked = !!state.showBotThinking;
+    } else {
+      $('hostLobbyPanel').classList.add('hidden');
+      $('guestLobbyHint').classList.remove('hidden');
+    }
+  }
+
+  // =========================================================================
+  // GAME RENDERER
+  // =========================================================================
+  function renderGame() {
+    const g = state.game;
+    const isMyTurn = state.phase === 'playing' && !sequenceActive && state.you && g.currentPlayerId === state.you.id;
+    const currentPlayer = state.players.find(p => p.id === g.currentPlayerId);
+    const isHost = state.you && state.you.isHost;
+
+    const banner = $('turnBanner');
+    banner.className = 'turn-banner' + (isMyTurn ? ' your-turn' : '');
+    if (sequenceActive) {
+      $('turnTitle').innerHTML = `🐪 Race in Motion...`;
+    } else if (state.phase === 'finished') {
+      $('turnTitle').innerHTML = `🏆 Race Complete!`;
+    } else if (isMyTurn) {
+      $('turnTitle').innerHTML = `✨ Your Turn, ${escapeHtml(state.you.name)}!`;
+    } else {
+      $('turnTitle').innerHTML = `${escapeHtml(currentPlayer?.avatar || '🐪')} ${escapeHtml(currentPlayer?.name || 'Player')}'s Turn`;
+    }
+    $('turnEvent').textContent = g.lastEvent || '';
+
+    const turnRight = $('turnRight');
+    if (sequenceActive) {
+      turnRight.innerHTML = `<span class="thinking-badge">🎲 Resolving roll...</span>`;
+    } else if (state.botThinking) {
+      const icon = state.botThinking.difficulty === 'hard' ? '🦈' : state.botThinking.difficulty === 'medium' ? '🎯' : '🌱';
+      turnRight.innerHTML = `<span class="thinking-badge">${icon} ${escapeHtml(state.botThinking.name)} is thinking...</span>`;
+    } else if (state.phase === 'finished') {
+      turnRight.innerHTML = `<button class="btn btn-primary btn-sm" id="reopenFinalBtn">🏆 View Final Results</button>`;
+      $('reopenFinalBtn').onclick = () => openFinalSummaryModal(g.finalSummary);
+    } else {
+      const rolledLen = (displayOverride ? displayOverride.rolledDice : g.rolledDice).length;
+      const left = Math.max(0, 5 - rolledLen);
+      turnRight.innerHTML = `<span class="mini-neutral">Leg ${g.legNumber} · ${left} roll${left === 1 ? '' : 's'} left</span>`;
+    }
+
+    renderBoard(isMyTurn);
+    renderActionPanel(isMyTurn);
+    renderScoreboard();
+
+    if (isHost) {
+      $('hostBotLogInGame').classList.remove('hidden');
+      $('toggleBotLogGame').checked = !!state.showBotThinking;
+    } else {
+      $('hostBotLogInGame').classList.add('hidden');
+    }
+
+    $('logBox').innerHTML = g.log.map(item => `
+      <div class="log-item ${item.type}">
+        <div>${escapeHtml(item.text)}</div>
+        ${item.thinking ? `<div class="log-thinking">${escapeHtml(item.thinking)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function renderBoard(isMyTurn) {
+    const g = state.game;
+    const track = displayOverride ? displayOverride.track : g.track;
+    const specTiles = displayOverride ? displayOverride.spectatorTiles : g.spectatorTiles;
+    const rolledDice = displayOverride ? displayOverride.rolledDice : g.rolledDice;
+    const hiddenCamels = displayOverride ? displayOverride.hiddenCamels : new Set();
+    const liftingCamels = displayOverride ? displayOverride.liftingCamels : new Set();
+
+    const selectingTile = isMyTurn && activeTab === 'tile';
+    const validSet = new Set(g.validSpectatorSpaces || []);
+
+    let html = '';
+    for (let s = 1; s <= 16; s++) {
+      const [row, col] = SPACE_COORDS[s];
+      const rawCamels = track[s] || [];
+      const camels = rawCamels.filter(c => !hiddenCamels.has(c));
+      const tile = specTiles[s];
+      const isSelectable = selectingTile && validSet.has(s);
+      const stepCls = (displayOverride && displayOverride.activeSpace === s)
+        ? (displayOverride.activeSpaceMode || 'step-active')
+        : '';
+      const settledCls = (displayOverride && displayOverride.settledSpace === s) ? 'step-settled' : '';
+
+      const cls = [
+        'space',
+        s === 1 ? 'space-1' : '',
+        s === 16 ? 'space-16' : '',
+        isSelectable ? 'selectable' : '',
+        isSelectable && tileSide === 'boo' ? 'boo-mode' : '',
+        stepCls,
+        settledCls
+      ].filter(Boolean).join(' ');
+
+      const stackTooltip = camels.length >= 2
+        ? `Stack (Top → Bottom): ${[...camels].reverse().map(c => c.toUpperCase()).join(' > ')}`
+        : (camels.length === 1 ? `${camels[0].toUpperCase()} camel on Space #${s}` : '');
+
+      const camelHtml = camels.length > 0 ? `
+        <div class="camel-stack-stage" title="${escapeHtml(stackTooltip)}">
+          <div class="camel-ground-shadow"></div>
+          <div class="camel-stack-col">
+            ${camels.map((c, idx) => renderCamelMeeple(c, idx, camels.length, liftingCamels.has(c))).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const tilePulse = (displayOverride && displayOverride.pulseTileSpace === s) ? 'tile-pulse' : '';
+      const tileHtml = tile ? `
+        <div class="spec-tile ${tile.side === 'cheer' ? 'spec-cheer' : 'spec-boo'} ${tilePulse}">
+          <span>${tile.side === 'cheer' ? '📣 +1' : '👎 -1'}</span>
+          <span title="${escapeHtml(tile.playerName)}">${escapeHtml(tile.avatar)} ${escapeHtml(tile.playerName.slice(0, 6))}</span>
+        </div>
+      ` : '';
+
+      let rightBadge = '';
+      if (camels.length >= 2) {
+        rightBadge = `<span class="stack-count-pill">Stack ×${camels.length}</span>`;
+      } else if (s === 1) {
+        rightBadge = `<span class="finish-tag" style="background:#15803d;">START ➔</span>`;
+      } else if (s === 16) {
+        rightBadge = `<span class="finish-tag" style="background:#b91c1c;">🏁 FINISH ↑</span>`;
+      }
+
+      html += `
+        <div class="${cls}" data-space="${s}" style="grid-row:${row}; grid-column:${col};">
+          <div class="space-head">
+            <span>#${s}</span>
+            ${rightBadge}
+          </div>
+          ${camelHtml}
+          ${tileHtml}
+        </div>
+      `;
+    }
+
+    // Central 3x3 Courtyard
+    const rankHtml = g.rankings.map((r, idx) =>
+      `<span class="rank-dot camel-${r.color}">${idx + 1}. ${r.color.slice(0,3).toUpperCase()}</span>`
+    ).join('');
+
+    let tentsHtml = '';
+    for (let i = 0; i < 5; i++) {
+      const d = rolledDice[i];
+      if (!d) {
+        tentsHtml += `<div class="die-tent" title="Unrolled die slot ${i + 1}">?</div>`;
+      } else {
+        tentsHtml += renderMiniPhysicalDie(d);
+      }
+    }
+
+    const remDiceDisplay = Math.max(1, 6 - rolledDice.length);
+
+    html += `
+      <div class="courtyard">
+        <div class="court-top">
+          <div class="leg-badge">🏜️ Leg ${g.legNumber}</div>
+          <div class="rankings-strip">${rankHtml}</div>
+        </div>
+
+        <div class="pyramid-center">
+          <button id="courtRollBtn" class="pyramid-btn" ${isMyTurn ? '' : 'disabled'}>
+            ${renderCoinIcon(18)} Shake Pyramid (+1 EP)
+          </button>
+          <div style="font-size:12px; color:#6b4f2d; font-weight:700;">
+            ${remDiceDisplay} dice in pyramid · Leg ends at 5 rolled
+          </div>
+          <div class="dice-tents">${tentsHtml}</div>
+        </div>
+
+        <div class="court-bottom">
+          <span>🏆 Overall Winner Bets: <strong>${g.overallWinnerCount}</strong></span>
+          <span>🐢 Overall Loser Bets: <strong>${g.overallLoserCount}</strong></span>
+        </div>
+      </div>
+    `;
+
+    const grid = $('boardGrid');
+    grid.innerHTML = html;
+
+    const courtRollBtn = $('courtRollBtn');
+    if (courtRollBtn) {
+      courtRollBtn.onclick = () => triggerPyramidRoll();
+    }
+
+    if (selectingTile) {
+      grid.querySelectorAll('.space.selectable').forEach(el => {
+        el.onclick = () => {
+          sendAction({ type: 'place_spectator', space: Number(el.dataset.space), side: tileSide });
+        };
+      });
+    }
+  }
+
+  function renderActionPanel(isMyTurn) {
+    const g = state.game;
+    const me = state.you ? state.players.find(p => p.id === state.you.id) : null;
+
+    $('yourTurnTag').textContent = isMyTurn ? '🟢 Choose 1 action'
+      : (sequenceActive ? '🎬 Animating' : (state.phase === 'finished' ? '🏁 Game over' : '⏳ Waiting'));
+    $('partnerTabBtn').classList.toggle('hidden', !g.partnershipsEnabled);
+
+    document.querySelectorAll('#actionTabs .tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === activeTab);
+    });
+
+    const body = $('actionBody');
+    if (!me) {
+      body.innerHTML = `<div style="color:var(--muted); font-size:13px;">You are watching as a spectator.</div>`;
+      return;
+    }
+
+    if (activeTab === 'roll') {
+      const remColors = g.pyramidRemainingColors.map(c =>
+        c === 'grey'
+          ? `<span class="mini-tag" style="background:#64748b;">GREY (B/W)</span>`
+          : `<span class="mini-tag camel-${c}">${c.toUpperCase()}</span>`
+      ).join(' ');
+      body.innerHTML = `
+        <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+          Collect a Pyramid Ticket (${renderCoinIcon(14)} <strong>+1 EP</strong> at leg end) and release 1 random die.
+          <strong>5 of 6 dice</strong> roll each leg; 1 die stays inside.
+        </p>
+        <div style="margin-bottom:12px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:12px; font-weight:700; color:var(--muted);">Still inside:</span>
+          ${remColors}
+        </div>
+        <button id="panelRollBtn" class="btn btn-primary" style="width:100%; padding:12px;" ${isMyTurn ? '' : 'disabled'}>
+          ${renderCoinIcon(17)} Shake Pyramid &amp; Roll Die (+1 EP)
+        </button>
+      `;
+      $('panelRollBtn').onclick = () => triggerPyramidRoll();
+    }
+
+    else if (activeTab === 'leg') {
+      const buttons = RACING_CAMELS.map(c => {
+        const stack = g.legStacks[c] || [];
+        const top = stack[0];
+        const disabled = !isMyTurn || stack.length === 0;
+        return `
+          <button class="ticket-btn camel-${c}" data-camel="${c}" ${disabled ? 'disabled' : ''}>
+            <span style="font-size:10.5px;">${c.toUpperCase()}</span>
+            <span class="ticket-val">${top ? top + ' EP' : '—'}</span>
+            <span class="ticket-rem">${stack.length} left</span>
+          </button>
+        `;
+      }).join('');
+      body.innerHTML = `
+        <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+          Bet on which camel leads when this leg ends. <strong>1st:</strong> face value · <strong>2nd:</strong> +1 EP · <strong>3rd–5th:</strong> -1 EP.
+        </p>
+        <div class="ticket-grid">${buttons}</div>
+      `;
+      body.querySelectorAll('.ticket-btn').forEach(btn => {
+        btn.onclick = () => sendAction({ type: 'take_leg_ticket', camel: btn.dataset.camel });
+      });
+    }
+
+    else if (activeTab === 'tile') {
+      const placed = me.spectatorTilePlaced;
+      body.innerHTML = `
+        <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+          ${placed
+            ? `Your tile is on <strong>Space #${placed.space}</strong> (${placed.side === 'cheer' ? '📣 +1' : '👎 -1'}). You can move it or flip its side!`
+            : `Place your spectator tile on any highlighted empty space (not Space #1 or adjacent to another tile).`}
+          Earn <strong>+1 EP</strong> every time a camel unit lands on it!
+        </p>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button id="pickCheerBtn" class="btn ${tileSide === 'cheer' ? 'btn-oasis' : 'btn-soft'}" style="flex:1;">📣 Cheering (+1, on top)</button>
+          <button id="pickBooBtn" class="btn ${tileSide === 'boo' ? 'btn-danger' : 'btn-soft'}" style="flex:1;">👎 Booing (-1, underneath)</button>
+        </div>
+        <div style="font-size:12.5px; font-weight:700; color:${isMyTurn ? 'var(--oasis)' : 'var(--muted)'};">
+          ${isMyTurn
+            ? `👉 Click any highlighted space on the board to ${placed ? 'move' : 'place'} your ${tileSide === 'cheer' ? 'Cheering (+1)' : 'Booing (-1)'} tile.`
+            : 'Wait for your turn to place or move your tile.'}
+        </div>
+      `;
+      $('pickCheerBtn').onclick = () => { tileSide = 'cheer'; renderGame(); };
+      $('pickBooBtn').onclick = () => { tileSide = 'boo'; renderGame(); };
+    }
+
+    else if (activeTab === 'overall') {
+      const cards = g.myFinishCards || [];
+      if (selectedFinishCamel && !cards.includes(selectedFinishCamel)) {
+        selectedFinishCamel = null;
+      }
+      const cardsHtml = cards.length === 0
+        ? `<div style="font-size:12.5px; color:var(--muted);">You have used all 5 of your finish cards.</div>`
+        : `<div class="finish-cards">${cards.map(c =>
+            `<button class="fcard camel-${c} ${selectedFinishCamel === c ? 'selected' : ''}" data-c="${c}">🐪 ${c}</button>`
+          ).join('')}</div>`;
+
+      const myPlaced = (g.myOverallBets || []).map(b =>
+        `<span class="mini-tag camel-${b.camel}">${b.target === 'winner' ? '🏆' : '🐢'} ${b.camel.toUpperCase()}</span>`
+      ).join(' ');
+
+      body.innerHTML = `
+        <p style="margin:0 0 8px; font-size:13px; color:var(--muted);">
+          Secretly bet a finish card on the <strong>Overall Winner</strong> or <strong>Overall Loser</strong>.
+          First correct bets earn <strong>8, 5, 3, 2, 1 EP</strong>; wrong bets cost -1 EP.
+        </p>
+        ${cardsHtml}
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button id="betOverallWinBtn" class="btn btn-primary" style="flex:1;" ${(!isMyTurn || !selectedFinishCamel) ? 'disabled' : ''}>🏆 Bet Overall Winner</button>
+          <button id="betOverallLoseBtn" class="btn btn-danger" style="flex:1;" ${(!isMyTurn || !selectedFinishCamel) ? 'disabled' : ''}>🐢 Bet Overall Loser</button>
+        </div>
+        ${myPlaced ? `<div style="font-size:12px; color:var(--muted);">Your secret bets: ${myPlaced}</div>` : ''}
+      `;
+      body.querySelectorAll('.fcard').forEach(btn => {
+        btn.onclick = () => { selectedFinishCamel = btn.dataset.c; renderActionPanel(isMyTurn); };
+      });
+      $('betOverallWinBtn').onclick = () => {
+        const c = selectedFinishCamel; selectedFinishCamel = null;
+        sendAction({ type: 'place_overall_bet', camel: c, target: 'winner' });
+      };
+      $('betOverallLoseBtn').onclick = () => {
+        const c = selectedFinishCamel; selectedFinishCamel = null;
+        sendAction({ type: 'place_overall_bet', camel: c, target: 'loser' });
+      };
+    }
+
+    else if (activeTab === 'partner') {
+      if (me.partnerId) {
+        const partner = state.players.find(p => p.id === me.partnerId);
+        body.innerHTML = `
+          <div style="font-size:13.5px; font-weight:700; color:var(--oasis);">
+            🤝 You are partnered with ${escapeHtml(partner?.avatar || '')} ${escapeHtml(partner?.name || 'Player')} for Leg ${g.legNumber}!
+          </div>
+          <p style="margin:6px 0 0; font-size:12.5px; color:var(--muted);">
+            At leg scoring, you'll automatically copy the payout of their best positive leg betting ticket.
+          </p>
+        `;
+      } else {
+        const avail = state.players.filter(p => p.id !== me.id && !p.partnerId);
+        body.innerHTML = `
+          <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+            Choose an unpartnered player to form a leg partnership. At leg end, each partner scores 1 of the other's best positive leg tickets!
+          </p>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${avail.length === 0 ? '<div style="font-size:13px; color:var(--muted);">No unpartnered players left this leg.</div>' : avail.map(p => `
+              <button class="btn btn-soft partner-pick" data-pid="${p.id}" ${isMyTurn ? '' : 'disabled'} style="justify-content:space-between;">
+                <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+                <span style="font-size:12px; color:var(--muted);">${p.legTickets.length} leg ticket${p.legTickets.length === 1 ? '' : 's'}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        body.querySelectorAll('.partner-pick').forEach(btn => {
+          btn.onclick = () => sendAction({ type: 'form_partnership', partnerId: btn.dataset.pid });
+        });
+      }
+    }
+  }
+
+  function renderScoreboard() {
+    const g = state.game;
+    const legBtnWrap = $('legScoreBtnWrap');
+    if (g.lastLegSummary) {
+      legBtnWrap.innerHTML = `<button class="btn btn-soft btn-sm" id="viewLastLegBtn" style="padding:3px 8px; font-size:11px;">Last Leg #${g.lastLegSummary.legNumber}</button>`;
+      $('viewLastLegBtn').onclick = () => openLegSummaryModal(g.lastLegSummary);
+    } else {
+      legBtnWrap.innerHTML = '';
+    }
+
+    $('scoreboard').innerHTML = state.players.map(p => {
+      const isTurn = state.phase === 'playing' && g.currentPlayerId === p.id;
+      const isMe = state.you && p.id === state.you.id;
+      const partner = p.partnerId ? state.players.find(x => x.id === p.partnerId) : null;
+      const ticketsHtml = p.legTickets.map(t =>
+        `<span class="mini-tag camel-${t.camel}">${t.camel.slice(0,3).toUpperCase()} ${t.value}</span>`
+      ).join('');
+      const pyrHtml = p.pyramidTickets > 0
+        ? `<span class="mini-coin-badge" title="Pyramid Tickets: +1 EP each at end of leg">${renderCoinIcon(13)} +1 EP ×${p.pyramidTickets}</span>`
+        : '';
+      const tileHtml = p.spectatorTilePlaced
+        ? `<span class="mini-neutral">${p.spectatorTilePlaced.side === 'cheer' ? '📣' : '👎'} #${p.spectatorTilePlaced.space}</span>`
+        : '';
+      const partnerHtml = partner ? `<span class="mini-neutral">🤝 ${escapeHtml(partner.name)}</span>` : '';
+      const botTag = p.isBot ? `<span class="mini-neutral">${p.difficulty === 'hard' ? '🦈 Hard' : p.difficulty === 'medium' ? '🎯 Med' : '🌱 Easy'}</span>` : '';
+
+      return `
+        <div class="sb-row ${isTurn ? 'active-turn' : ''}">
+          <div class="sb-top">
+            <div class="sb-name">
+              <span>${escapeHtml(p.avatar)}</span>
+              <span>${escapeHtml(p.name)}${isMe ? ' (You)' : ''}</span>
+              ${botTag}
+              ${!p.isBot && !p.connected ? '<span class="mini-neutral">offline</span>' : ''}
+            </div>
+            <div class="sb-money">${p.money} EP</div>
+          </div>
+          <div class="sb-meta">
+            ${ticketsHtml}${pyrHtml}${tileHtml}${partnerHtml}
+            <span class="mini-neutral" title="Overall Finish Cards remaining">🃏 ${p.finishCardsCount}/5</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // =========================================================================
+  // MODALS
+  // =========================================================================
+  function openLegSummaryModal(sum) {
+    const rows = sum.breakdown.map(b => `
+      <tr>
+        <td>${escapeHtml(b.avatar)} <strong>${escapeHtml(b.name)}</strong></td>
+        <td class="${b.delta > 0 ? 'gain' : b.delta < 0 ? 'loss' : ''}">${b.delta >= 0 ? '+' : ''}${b.delta} EP</td>
+        <td><strong>${b.newMoney} EP</strong></td>
+        <td style="font-size:12px; color:var(--muted);">${b.notes.length ? escapeHtml(b.notes.join(', ')) : '—'}</td>
+      </tr>
+    `).join('');
+
+    $('modalContent').innerHTML = `
+      <h2>🏜️ Leg ${sum.legNumber} Scoring Complete!</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <span class="mini-tag camel-${sum.firstCamel}" style="font-size:13px; padding:4px 10px;">🥇 1st: ${sum.firstCamel.toUpperCase()}</span>
+        <span class="mini-tag camel-${sum.secondCamel}" style="font-size:13px; padding:4px 10px;">🥈 2nd: ${sum.secondCamel.toUpperCase()}</span>
+      </div>
+      <table class="summary-table">
+        <thead><tr><th>Player</th><th>Change</th><th>Total</th><th>Breakdown</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="text-align:right;">
+        <button class="btn btn-primary" id="closeModalBtn">Continue to Leg ${sum.legNumber + 1}</button>
+      </div>
+    `;
+    $('modalBackdrop').classList.remove('hidden');
+    $('closeModalBtn').onclick = () => {
+      $('modalBackdrop').classList.add('hidden');
+      scheduleTurnTransitionBanner(true);
+    };
+  }
+
+  function openFinalSummaryModal(fin) {
+    const isHost = state.you && state.you.isHost;
+    const podiumRows = fin.standings.map(s => `
+      <tr>
+        <td><strong>#${s.rank}</strong></td>
+        <td>${escapeHtml(s.avatar)} <strong>${escapeHtml(s.name)}</strong> ${s.isBot ? `(${s.difficulty})` : ''}</td>
+        <td><strong style="color:#8f5600; font-size:15px;">${s.money} EP</strong></td>
+      </tr>
+    `).join('');
+
+    const renderBetPile = (title, list) => {
+      if (!list.length) return `<p style="font-size:12.5px; color:var(--muted);"><strong>${title}:</strong> No bets placed.</p>`;
+      return `
+        <div style="margin-bottom:10px;">
+          <div style="font-weight:800; font-size:13px; margin-bottom:4px;">${title} (in order placed):</div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            ${list.map((b, i) => `
+              <div style="font-size:12.5px; display:flex; align-items:center; justify-content:space-between; background:#faf1e1; padding:5px 8px; border-radius:7px;">
+                <span>#${i + 1} <strong>${escapeHtml(b.playerName)}</strong> → <span class="mini-tag camel-${b.camel}">${b.camel.toUpperCase()}</span></span>
+                <span class="${b.correct ? 'gain' : 'loss'}">${b.delta >= 0 ? '+' : ''}${b.delta} EP</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    };
+
+    $('modalContent').innerHTML = `
+      <h2>🏆 Final Race Results!</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <span class="mini-tag camel-${fin.winnerCamel}" style="font-size:13px; padding:4px 10px;">🏆 Overall Winner: ${fin.winnerCamel.toUpperCase()}</span>
+        <span class="mini-tag camel-${fin.loserCamel}" style="font-size:13px; padding:4px 10px;">🐢 Overall Loser: ${fin.loserCamel.toUpperCase()}</span>
+      </div>
+      <table class="summary-table">
+        <thead><tr><th>Rank</th><th>Player</th><th>Final EP</th></tr></thead>
+        <tbody>${podiumRows}</tbody>
+      </table>
+      ${renderBetPile('🏆 Overall Winner Bets', fin.winnerResults)}
+      ${renderBetPile('🐢 Overall Loser Bets', fin.loserResults)}
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn btn-soft" id="closeFinalModalBtn">Inspect Board</button>
+        ${isHost ? `<button class="btn btn-oasis" id="rematchBtn">🔄 Play Again</button>` : ''}
+      </div>
+    `;
+    $('modalBackdrop').classList.remove('hidden');
+    $('closeFinalModalBtn').onclick = () => $('modalBackdrop').classList.add('hidden');
+    if (isHost && $('rematchBtn')) {
+      $('rematchBtn').onclick = () => {
+        $('modalBackdrop').classList.add('hidden');
+        finalModalShown = false;
+        lastSeenLegSummary = 0;
+        lastSeenRollId = null;
+        lastAnnouncedTurnKey = null;
+        pendingLegModal = null;
+        pendingFinalModal = null;
+        sendAction({ type: 'rematch' });
+      };
+    }
+  }
+
+  // =========================================================================
+  // EVENT WIRING & INITIALIZATION
+  // =========================================================================
+  renderAvatarPicker('createAvatars', createAvatar, a => createAvatar = a);
+  renderAvatarPicker('joinAvatars', joinAvatar, a => joinAvatar = a);
+
+  async function handleCreateRoom() {
+    const name = $('createName').value.trim() || 'Player 1';
+    try {
+      const res = await api('/api/rooms', 'POST', { playerName: name, avatar: createAvatar });
+      enterRoom(res.roomId, res.playerId, res.state);
+    } catch (e) { showToast(e.message); }
+  }
+
+  async function handleJoinRoom() {
+    const code = $('joinCode').value.trim().toUpperCase();
+    const name = $('joinName').value.trim() || 'Player 2';
+    if (!code) return showToast('Enter a room code.');
+    try {
+      const res = await api(`/api/rooms/${encodeURIComponent(code)}/join`, 'POST', {
+        playerName: name,
+        avatar: joinAvatar
+      });
+      enterRoom(res.roomId, res.playerId, res.state);
+    } catch (e) { showToast(e.message); }
+  }
+
+  $('createRoomBtn').onclick = handleCreateRoom;
+  $('joinRoomBtn').onclick = handleJoinRoom;
+  $('createName').addEventListener('keydown', e => { if (e.key === 'Enter') handleCreateRoom(); });
+  $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') handleJoinRoom(); });
+  $('joinName').addEventListener('keydown', e => { if (e.key === 'Enter') handleJoinRoom(); });
+
+  $('topCopyBtn').onclick = copyInviteLink;
+  $('lobbyCopyLinkBtn').onclick = copyInviteLink;
+  $('topLeaveBtn').onclick = leaveRoom;
+
+  $('addBotBtn').onclick = () => sendAction({ type: 'add_bot', difficulty: $('botDiffSelect').value });
+  $('startGameBtn').onclick = () => sendAction({ type: 'start_game' });
+  $('toggleBotLogLobby').onchange = () => sendAction({ type: 'toggle_bot_log' });
+  $('toggleBotLogGame').onchange = () => sendAction({ type: 'toggle_bot_log' });
+
+  document.querySelectorAll('#actionTabs .tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      activeTab = btn.dataset.tab;
+      if (state && state.game) renderGame();
+    };
+  });
+
+  $('modalBackdrop').onclick = e => {
+    if (e.target === $('modalBackdrop')) $('modalBackdrop').classList.add('hidden');
+  };
+
+  // Detect ?room=CODE in URL on page load (trycloudflare.com/?room=...)
+  (async function checkUrlRoom() {
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get('room') || '').trim().toUpperCase();
+    if (!urlRoom) return;
+
+    $('joinCode').value = urlRoom;
+
+    const savedPid = localStorage.getItem(`camelup_pid_${urlRoom}`);
+    if (savedPid) {
+      try {
+        const res = await api(`/api/rooms/${encodeURIComponent(urlRoom)}/join`, 'POST', {
+          playerId: savedPid
+        });
+        enterRoom(res.roomId, res.playerId, res.state);
+        return;
+      } catch {}
+    }
+
+    try {
+      const info = await api(`/api/rooms/${encodeURIComponent(urlRoom)}/info`);
+      const b = $('inviteBanner');
+      b.innerHTML = info.phase === 'lobby'
+        ? `🐪 Invited to <strong>${escapeHtml(info.hostName)}'s Room (${escapeHtml(info.roomId)})</strong> · ${info.playerCount}/${info.maxPlayers} players seated. Enter your name under <strong>Join a Room</strong>!`
+        : `🐪 Room <strong>${escapeHtml(info.roomId)}</strong> is currently in progress (${info.playerCount} players). Enter your name to watch live!`;
+      b.classList.remove('hidden');
+      $('joinName').focus();
+    } catch {
+      const b = $('inviteBanner');
+      b.innerHTML = `⚠️ Room <strong>${escapeHtml(urlRoom)}</strong> was not found (the host may have restarted the server). You can create a new room below!`;
+      b.style.background = '#fef2f2';
+      b.style.borderColor = '#fca5a5';
+      b.style.color = '#991b1b';
+      b.classList.remove('hidden');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

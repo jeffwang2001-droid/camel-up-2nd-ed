@@ -1,0 +1,13 @@
+{
+  "name": "camel-up-2nd-edition-server",
+  "version": "1.0.0",
+  "description": "Self-hosted multiplayer Camel Up (2nd Edition) board game server with AI bots and Cloudflare Quick Tunnel support",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {}
+}
