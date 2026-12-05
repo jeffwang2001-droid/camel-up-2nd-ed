@@ -25,7 +25,23 @@ const BOT_NAMES = [
   'Pharaoh AI', 'Sphinx Bot', 'Oasis Bot', 'Mirage AI',
   'Dune Bot', 'Scarab AI', 'Nile Bot', 'Pyramida'
 ];
-const AVATARS = ['🐪', '🏜️', '🏺', '🌴', '☀️', '🧭', '👑', '💎', '🦂', '⛺'];
+const AVATARS = ['🐫', '🏜️', '🏺', '🌴', '☀️', '🧭', '👑', '💎', '🦂', '⛺'];
+
+function fmtPts(n) {
+  const abs = Math.abs(n);
+  return `${n} ${abs === 1 ? 'Point' : 'Points'}`;
+}
+
+function capWord(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+
+function ordinal(n) {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
+}
 
 const rooms = new Map();
 
@@ -372,6 +388,7 @@ function createRoom(hostName, avatar) {
     version: 1,
     phase: 'lobby', // 'lobby' | 'playing' | 'finished'
     showBotThinking: true,
+    nextGameStarterIdx: 0,
     players: [
       {
         id: hostId,
@@ -380,7 +397,10 @@ function createRoom(hostName, avatar) {
         isBot: false,
         difficulty: null,
         connected: true,
+        lastSeenAt: now,
+        disconnectTimer: null,
         money: 3,
+        cumulativeTurnMs: 0,
         legTickets: [],
         pyramidTickets: 0,
         finishCards: [...RACING_CAMELS],
@@ -398,6 +418,31 @@ function createRoom(hostName, avatar) {
   return { room, playerId: hostId };
 }
 
+function touchPlayerPresence(room, playerId) {
+  if (!room || !playerId) return;
+  const p = room.players.find(x => x.id === playerId && !x.isBot);
+  if (!p) return;
+  p.lastSeenAt = Date.now();
+  if (p.disconnectTimer) {
+    clearTimeout(p.disconnectTimer);
+    p.disconnectTimer = null;
+  }
+  if (!p.connected) {
+    p.connected = true;
+    bumpRoom(room);
+  }
+}
+
+function accruePlayerTurnTime(g, player, nextTurnDelayMs = 0) {
+  const now = Date.now();
+  if (g && g.turnStartedAt && now > g.turnStartedAt && player) {
+    player.cumulativeTurnMs = (player.cumulativeTurnMs || 0) + (now - g.turnStartedAt);
+  }
+  if (g) {
+    g.turnStartedAt = now + Math.max(0, nextTurnDelayMs);
+  }
+}
+
 function initNewGame(room) {
   const track = {};
   for (let i = 1; i <= 16; i++) track[i] = [];
@@ -412,6 +457,7 @@ function initNewGame(room) {
 
   for (const p of room.players) {
     p.money = 3;
+    p.cumulativeTurnMs = 0;
     p.legTickets = [];
     p.pyramidTickets = 0;
     p.finishCards = [...RACING_CAMELS];
@@ -424,11 +470,16 @@ function initNewGame(room) {
     legStacks[c] = [...LEG_TICKET_VALUES];
   }
 
+  const startIdx = (room.nextGameStarterIdx || 0) % room.players.length;
+  room.nextGameStarterIdx = (startIdx + 1) % room.players.length;
+
   room.phase = 'playing';
   room.game = {
     legNumber: 1,
     turnNumber: 1,
-    turnIndex: Math.floor(Math.random() * room.players.length),
+    legStarterIdx: startIdx,
+    turnIndex: startIdx,
+    turnStartedAt: Date.now(),
     track,
     pyramidDice: [...RACING_CAMELS, 'grey'],
     rolledDice: [],
@@ -437,7 +488,7 @@ function initNewGame(room) {
     overallWinnerBets: [],
     overallLoserBets: [],
     partnershipsEnabled: room.players.length >= 6,
-    lastEvent: 'The camels are at the starting line! Leg 1 begins!',
+    lastEvent: 'The camels are at the starting line! Round 1 begins!',
     lastRoll: null,
     lastLegSummary: null,
     finalSummary: null,
@@ -451,7 +502,7 @@ function initNewGame(room) {
     ]
   };
 
-  addLog(room, `Leg 1 begins! ${room.players[room.game.turnIndex].name} goes first.`, 'system');
+  addLog(room, `Round 1 begins! ${room.players[room.game.turnIndex].name} goes first.`, 'system');
   bumpRoom(room);
   scheduleBotTurnIfNeeded(room, 1400);
 }
@@ -483,32 +534,85 @@ function scoreLeg(room, isFinalRaceEnd = false, winningUnit = null) {
     ];
   }
 
+  const rankOrder = rankings.map(r => r.color);
   const firstCamel = rankings[0].color;
   const secondCamel = rankings[1].color;
   const lastCamel = rankings[rankings.length - 1].color;
 
+  const preLegHoldings = room.players.map(p => ({
+    playerId: p.id,
+    name: p.name,
+    avatar: p.avatar,
+    startScore: p.money,
+    legTickets: p.legTickets.map(t => ({ ...t })),
+    pyramidTickets: p.pyramidTickets,
+    partnerId: p.partnerId
+  }));
+
   const breakdown = [];
+  const scoringSteps = [];
 
   for (const p of room.players) {
     let delta = 0;
     const notes = [];
+    let runningScore = p.money;
+    const prevMoney = p.money;
 
-    if (p.pyramidTickets > 0) {
-      delta += p.pyramidTickets;
-      notes.push(`+${p.pyramidTickets} pyramid`);
+    // Sort tickets so winning (1st), runner-up (2nd) score before losses (-1), preserving exact floor-at-0 math
+    const orderedTickets = [...p.legTickets].sort((a, b) => {
+      const tier = c => (c === firstCamel ? 0 : c === secondCamel ? 1 : 2);
+      return tier(a.camel) - tier(b.camel);
+    });
+
+    const positiveTickets = orderedTickets.filter(t => t.camel === firstCamel || t.camel === secondCamel);
+    const losingTickets = orderedTickets.filter(t => t.camel !== firstCamel && t.camel !== secondCamel);
+
+    for (const t of positiveTickets) {
+      const isFirst = t.camel === firstCamel;
+      const raw = isFirst ? t.value : 1;
+      const scoreBefore = runningScore;
+      runningScore = Math.max(0, runningScore + raw);
+      delta += raw;
+      notes.push(`+${raw} (${t.camel} ${isFirst ? '1st' : '2nd'})`);
+      scoringSteps.push({
+        id: randomId(6),
+        kind: 'leg_ticket',
+        playerId: p.id,
+        playerName: p.name,
+        ticketId: t.id,
+        camel: t.camel,
+        faceValue: t.value,
+        placement: isFirst ? '1st' : '2nd',
+        glow: isFirst ? 'gold' : 'grey',
+        rawDelta: raw,
+        appliedDelta: runningScore - scoreBefore,
+        scoreBefore,
+        scoreAfter: runningScore,
+        label: isFirst
+          ? `${p.name}'s ${t.value}-Point ${capWord(t.camel)} card finishes 1st! +${fmtPts(raw)}`
+          : `${p.name}'s ${t.value}-Point ${capWord(t.camel)} card finishes 2nd! +1 Point`
+      });
     }
 
-    for (const t of p.legTickets) {
-      if (t.camel === firstCamel) {
-        delta += t.value;
-        notes.push(`+${t.value} (${t.camel} 1st)`);
-      } else if (t.camel === secondCamel) {
-        delta += 1;
-        notes.push(`+1 (${t.camel} 2nd)`);
-      } else {
-        delta -= 1;
-        notes.push(`-1 (${t.camel})`);
-      }
+    if (p.pyramidTickets > 0) {
+      const raw = p.pyramidTickets;
+      const scoreBefore = runningScore;
+      runningScore = Math.max(0, runningScore + raw);
+      delta += raw;
+      notes.push(`+${raw} pyramid`);
+      scoringSteps.push({
+        id: randomId(6),
+        kind: 'pyramid',
+        playerId: p.id,
+        playerName: p.name,
+        count: p.pyramidTickets,
+        glow: 'gold',
+        rawDelta: raw,
+        appliedDelta: runningScore - scoreBefore,
+        scoreBefore,
+        scoreAfter: runningScore,
+        label: `${p.name} scores ${p.pyramidTickets} Pyramid Ticket${p.pyramidTickets > 1 ? 's' : ''}! +${fmtPts(raw)}`
+      });
     }
 
     if (g.partnershipsEnabled && p.partnerId) {
@@ -526,18 +630,60 @@ function scoreLeg(room, isFinalRaceEnd = false, winningUnit = null) {
           }
         }
         if (bestGain > 0) {
+          const scoreBefore = runningScore;
+          runningScore = Math.max(0, runningScore + bestGain);
           delta += bestGain;
           notes.push(`+${bestGain} partner (${partner.name}'s ${bestCamel})`);
+          scoringSteps.push({
+            id: randomId(6),
+            kind: 'partner',
+            playerId: p.id,
+            playerName: p.name,
+            partnerName: partner.name,
+            camel: bestCamel,
+            glow: 'gold',
+            rawDelta: bestGain,
+            appliedDelta: runningScore - scoreBefore,
+            scoreBefore,
+            scoreAfter: runningScore,
+            label: `${p.name} Partnership Bonus (${partner.name}'s ${capWord(bestCamel)})! +${fmtPts(bestGain)}`
+          });
         }
       }
     }
 
-    const prevMoney = p.money;
-    p.money = Math.max(0, p.money + delta);
+    for (const t of losingTickets) {
+      const rankIdx = rankOrder.indexOf(t.camel);
+      const placeStr = ordinal(rankIdx >= 0 ? rankIdx + 1 : 3);
+      const raw = -1;
+      const scoreBefore = runningScore;
+      runningScore = Math.max(0, runningScore + raw);
+      delta += raw;
+      notes.push(`-1 (${t.camel})`);
+      scoringSteps.push({
+        id: randomId(6),
+        kind: 'leg_ticket',
+        playerId: p.id,
+        playerName: p.name,
+        ticketId: t.id,
+        camel: t.camel,
+        faceValue: t.value,
+        placement: placeStr,
+        glow: 'loss',
+        rawDelta: raw,
+        appliedDelta: runningScore - scoreBefore,
+        scoreBefore,
+        scoreAfter: runningScore,
+        label: `${p.name}'s ${t.value}-Point ${capWord(t.camel)} card finishes ${placeStr} (-1 Point)`
+      });
+    }
+
+    p.money = Math.max(0, prevMoney + delta);
     breakdown.push({
       playerId: p.id,
       name: p.name,
       avatar: p.avatar,
+      prevMoney,
       delta: p.money - prevMoney,
       rawDelta: delta,
       newMoney: p.money,
@@ -546,15 +692,19 @@ function scoreLeg(room, isFinalRaceEnd = false, winningUnit = null) {
   }
 
   g.lastLegSummary = {
+    id: randomId(8),
     legNumber: g.legNumber,
+    isFinalLeg: isFinalRaceEnd,
     firstCamel,
     secondCamel,
-    rankings: rankings.map(r => r.color),
+    rankings: rankOrder,
+    preLegHoldings,
+    scoringSteps,
     breakdown
   };
   addLog(
     room,
-    `Leg ${g.legNumber} finished! 1st: ${firstCamel.toUpperCase()}, 2nd: ${secondCamel.toUpperCase()}.`,
+    `Round ${g.legNumber} finished! 1st: ${firstCamel.toUpperCase()}, 2nd: ${secondCamel.toUpperCase()}.`,
     'leg'
   );
 
@@ -572,19 +722,24 @@ function scoreLeg(room, isFinalRaceEnd = false, winningUnit = null) {
   g.rolledDice = [];
 
   if (isFinalRaceEnd) {
-    scoreOverallRace(room, firstCamel, lastCamel, rankings.map(r => r.color));
+    scoreOverallRace(room, firstCamel, lastCamel, rankOrder);
   } else {
     g.legNumber += 1;
+    g.legStarterIdx = ((g.legStarterIdx ?? 0) + 1) % room.players.length;
+    g.turnIndex = g.legStarterIdx;
+    addLog(room, `Round ${g.legNumber} begins! ${room.players[g.turnIndex].name} goes first this round.`, 'system');
   }
 }
 
 function scoreOverallRace(room, winnerCamel, loserCamel, finalOrder) {
   const g = room.game;
+  const preOverallScores = Object.fromEntries(room.players.map(p => [p.id, p.money]));
+  const overallSteps = [];
 
-  const evalPile = (pile, targetCamel) => {
+  const evalPile = (pile, targetCamel, kindLabel, stepKind) => {
     let correctIdx = 0;
     const results = [];
-    for (const bet of pile) {
+    pile.forEach((bet, idx) => {
       const player = room.players.find(p => p.id === bet.playerId);
       let delta = 0;
       const correct = bet.camel === targetCamel;
@@ -594,22 +749,38 @@ function scoreOverallRace(room, winnerCamel, loserCamel, finalOrder) {
       } else {
         delta = -1;
       }
+      const scoreBefore = player ? player.money : 0;
       if (player) {
         player.money = Math.max(0, player.money + delta);
       }
-      results.push({
+      const scoreAfter = player ? player.money : 0;
+      const entry = {
+        id: randomId(6),
+        betOrder: idx + 1,
         playerId: bet.playerId,
         playerName: bet.playerName,
         camel: bet.camel,
         correct,
-        delta
+        delta,
+        appliedDelta: scoreAfter - scoreBefore,
+        scoreBefore,
+        scoreAfter
+      };
+      results.push(entry);
+      overallSteps.push({
+        ...entry,
+        kind: stepKind,
+        glow: correct ? 'gold' : 'loss',
+        label: correct
+          ? `${kindLabel} #${idx + 1}: ${bet.playerName}'s ${capWord(bet.camel)} card is CORRECT! +${fmtPts(delta)}`
+          : `${kindLabel} #${idx + 1}: ${bet.playerName}'s ${capWord(bet.camel)} card missed (-1 Point)`
       });
-    }
+    });
     return results;
   };
 
-  const winnerResults = evalPile(g.overallWinnerBets, winnerCamel);
-  const loserResults = evalPile(g.overallLoserBets, loserCamel);
+  const winnerResults = evalPile(g.overallWinnerBets, winnerCamel, 'Overall Winner', 'overall_winner');
+  const loserResults = evalPile(g.overallLoserBets, loserCamel, 'Overall Loser', 'overall_loser');
 
   const standings = [...room.players]
     .sort((a, b) => b.money - a.money)
@@ -624,16 +795,20 @@ function scoreOverallRace(room, winnerCamel, loserCamel, finalOrder) {
     }));
 
   g.finalSummary = {
+    id: randomId(8),
     winnerCamel,
     loserCamel,
     finalOrder,
+    preOverallScores,
+    overallSteps,
     winnerResults,
     loserResults,
-    standings
+    standings,
+    finalLegSummary: g.lastLegSummary
   };
 
   room.phase = 'finished';
-  g.lastEvent = `RACE OVER! ${winnerCamel.toUpperCase()} won the race! ${standings[0].name} wins with ${standings[0].money} EP!`;
+  g.lastEvent = `RACE OVER! ${winnerCamel.toUpperCase()} won the race! ${standings[0].name} wins with ${fmtPts(standings[0].money)}!`;
   addLog(room, g.lastEvent, 'finish');
 }
 
@@ -675,7 +850,7 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       if (res.triggeredTile) {
         const owner = room.players.find(p => p.id === res.triggeredTile.playerId);
         if (owner) owner.money += 1;
-        tileNote = ` Landed on ${res.triggeredTile.playerName}'s ${res.triggeredTile.side === 'cheer' ? 'Cheering (+1)' : 'Booing (-1)'} tile (+1 EP to ${res.triggeredTile.playerName})!`;
+        tileNote = ` Landed on ${res.triggeredTile.playerName}'s ${res.triggeredTile.side === 'cheer' ? 'Cheering (+1)' : 'Booing (-1)'} tile (+1 Point to ${res.triggeredTile.playerName})!`;
       }
 
       const rolledEntry = {
@@ -735,9 +910,10 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
 
       // Pace the next bot turn so players watch the full dice roll + slow hop-by-hop camel animation + 0.5s turn transition
       const hopsMs = (res.stepPath.length || steps) * 720 + (res.triggeredTile ? 1050 : 0);
-      botPaceDelay = 2850 + hopsMs + 1450;
+      const rollVisualMs = 2850 + hopsMs;
 
       if (res.finished) {
+        accruePlayerTurnTime(g, currentPlayer, 0);
         scoreLeg(room, true, res.winningUnit);
         g.turnNumber += 1;
         bumpRoom(room);
@@ -749,7 +925,13 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
 
       if (g.rolledDice.length >= 5) {
         scoreLeg(room, false);
-        botPaceDelay += 1200; // extra breathing room for leg summary
+        const stepCount = g.lastLegSummary ? g.lastLegSummary.scoringSteps.length : 0;
+        const scoreAnimMs = stepCount * 1450 + 2600;
+        accruePlayerTurnTime(g, currentPlayer, rollVisualMs + scoreAnimMs);
+        botPaceDelay = rollVisualMs + scoreAnimMs + 1600;
+      } else {
+        accruePlayerTurnTime(g, currentPlayer, rollVisualMs);
+        botPaceDelay = rollVisualMs + 1450;
       }
       break;
     }
@@ -759,9 +941,10 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       if (!RACING_CAMELS.includes(camel)) return { error: 'Invalid racing camel.' };
       const stack = g.legStacks[camel];
       if (!stack || stack.length === 0) return { error: `No leg tickets left for ${camel}.` };
+      accruePlayerTurnTime(g, currentPlayer, 0);
       const val = stack.shift();
-      currentPlayer.legTickets.push({ camel, value: val });
-      eventMsg = `${currentPlayer.name} grabbed the ${val} EP leg ticket for ${camel.toUpperCase()}.`;
+      currentPlayer.legTickets.push({ id: randomId(6), camel, value: val });
+      eventMsg = `${currentPlayer.name} grabbed the ${fmtPts(val)} round card for ${camel.toUpperCase()}.`;
       addLog(room, eventMsg, 'bet', thinkingNote);
       g.lastEvent = eventMsg;
       g.turnIndex = (g.turnIndex + 1) % room.players.length;
@@ -776,6 +959,7 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       if (!valid.includes(space)) {
         return { error: `Space ${space} is not a valid spectator tile spot.` };
       }
+      accruePlayerTurnTime(g, currentPlayer, 0);
       const wasMoved = !!currentPlayer.spectatorTilePlaced;
       if (wasMoved) {
         delete g.spectatorTiles[currentPlayer.spectatorTilePlaced.space];
@@ -803,6 +987,7 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       const cardIdx = currentPlayer.finishCards.indexOf(camel);
       if (cardIdx === -1) return { error: 'You already used that camel finish card.' };
 
+      accruePlayerTurnTime(g, currentPlayer, 0);
       currentPlayer.finishCards.splice(cardIdx, 1);
       const betObj = {
         playerId: currentPlayer.id,
@@ -830,6 +1015,7 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       if (targetPlayer.partnerId) {
         return { error: `${targetPlayer.name} is already partnered this leg.` };
       }
+      accruePlayerTurnTime(g, currentPlayer, 0);
       currentPlayer.partnerId = targetPlayer.id;
       targetPlayer.partnerId = currentPlayer.id;
       eventMsg = `${currentPlayer.name} & ${targetPlayer.name} formed a Leg Betting Partnership!`;
@@ -998,7 +1184,7 @@ function chooseBotMove(room, bot) {
     if (bestTicket) {
       return {
         action: { type: 'take_leg_ticket', camel: bestTicket.camel },
-        note: `Medium 🎯: ${bestTicket.camel} ${bestTicket.topVal}EP ticket (est. EV ${bestTicket.ev.toFixed(2)})`
+        note: `Medium 🎯: ${bestTicket.camel} ${bestTicket.topVal}-Point card (est. EV ${bestTicket.ev.toFixed(2)})`
       };
     }
 
@@ -1034,14 +1220,14 @@ function chooseBotMove(room, bot) {
         avail.sort((a, b) => b.legTickets.length - a.legTickets.length);
         return {
           action: { type: 'form_partnership', partnerId: avail[0].id },
-          note: `Medium 🎯: partnering with ${avail[0].name} (${avail[0].legTickets.length} tickets)`
+          note: `Medium 🎯: partnering with ${avail[0].name} (${avail[0].legTickets.length} cards)`
         };
       }
     }
 
     return {
       action: { type: 'roll_pyramid' },
-      note: `Medium 🎯: taking guaranteed +1 EP pyramid roll`
+      note: `Medium 🎯: taking guaranteed +1 Point pyramid roll`
     };
   }
 
@@ -1053,7 +1239,7 @@ function chooseBotMove(room, bot) {
   candidates.push({
     ev: rollEV,
     action: { type: 'roll_pyramid' },
-    note: `Hard 🦈 MC: Pyramid roll EV +${rollEV.toFixed(2)} EP`
+    note: `Hard 🦈 MC: Pyramid roll EV +${rollEV.toFixed(2)} Point`
   });
 
   for (const c of RACING_CAMELS) {
@@ -1066,7 +1252,7 @@ function chooseBotMove(room, bot) {
     candidates.push({
       ev,
       action: { type: 'take_leg_ticket', camel: c },
-      note: `Hard 🦈 MC: ${c} ${val}EP ticket — Win ${(p1 * 100).toFixed(0)}%, 2nd ${(p2 * 100).toFixed(0)}%, EV ${ev >= 0 ? '+' : ''}${ev.toFixed(2)}`
+      note: `Hard 🦈 MC: ${c} ${val}-Point card — Win ${(p1 * 100).toFixed(0)}%, 2nd ${(p2 * 100).toFixed(0)}%, EV ${ev >= 0 ? '+' : ''}${ev.toFixed(2)}`
     });
   }
 
@@ -1149,7 +1335,7 @@ function chooseBotMove(room, bot) {
         candidates.push({
           ev: bestTicketEV,
           action: { type: 'form_partnership', partnerId: p.id },
-          note: `Hard 🦈 MC: partner w/ ${p.name} (est. bonus +${bestTicketEV.toFixed(2)} EP)`
+          note: `Hard 🦈 MC: partner w/ ${p.name} (est. bonus +${bestTicketEV.toFixed(2)} Points)`
         });
       }
     }
@@ -1196,6 +1382,7 @@ function scheduleBotTurnIfNeeded(room, delayMs = 1500) {
 function serializeRoomForPlayer(room, viewerId) {
   const viewer = room.players.find(p => p.id === viewerId) || null;
   const g = room.game;
+  const now = Date.now();
 
   const playersPublic = room.players.map(p => ({
     id: p.id,
@@ -1205,6 +1392,7 @@ function serializeRoomForPlayer(room, viewerId) {
     difficulty: p.difficulty,
     connected: p.connected,
     money: p.money,
+    cumulativeTurnMs: p.cumulativeTurnMs || 0,
     legTickets: p.legTickets,
     pyramidTickets: p.pyramidTickets,
     finishCardsCount: p.finishCards.length,
@@ -1228,6 +1416,7 @@ function serializeRoomForPlayer(room, viewerId) {
       turnNumber: g.turnNumber,
       turnIndex: g.turnIndex,
       currentPlayerId: room.players[g.turnIndex]?.id || null,
+      turnElapsedMs: room.phase === 'playing' ? (now - (g.turnStartedAt || now)) : 0,
       track: g.track,
       pyramidRemainingCount: g.pyramidDice.length,
       pyramidRemainingColors: [...g.pyramidDice].sort(),
@@ -1442,6 +1631,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && sub === '') {
       const playerId = urlObj.searchParams.get('playerId') || '';
+      if (playerId) touchPlayerPresence(room, playerId);
       const v = parseInt(urlObj.searchParams.get('v') || '0', 10);
       if (v && v === room.version) {
         res.writeHead(304);
@@ -1456,8 +1646,7 @@ const server = http.createServer(async (req, res) => {
         if (body.playerId) {
           const existing = room.players.find(p => p.id === body.playerId);
           if (existing) {
-            existing.connected = true;
-            bumpRoom(room);
+            touchPlayerPresence(room, existing.id);
             return sendJson(res, 200, {
               roomId: room.id,
               playerId: existing.id,
@@ -1492,7 +1681,10 @@ const server = http.createServer(async (req, res) => {
           isBot: false,
           difficulty: null,
           connected: true,
+          lastSeenAt: Date.now(),
+          disconnectTimer: null,
           money: 3,
+          cumulativeTurnMs: 0,
           legTickets: [],
           pyramidTickets: 0,
           finishCards: [...RACING_CAMELS],
@@ -1515,6 +1707,7 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readJsonBody(req);
         const { playerId, action } = body;
+        if (playerId) touchPlayerPresence(room, playerId);
         if (!action || !action.type) {
           return sendJson(res, 400, { error: 'Missing action.' });
         }
@@ -1537,6 +1730,7 @@ const server = http.createServer(async (req, res) => {
             difficulty: diff,
             connected: true,
             money: 3,
+            cumulativeTurnMs: 0,
             legTickets: [],
             pyramidTickets: 0,
             finishCards: [...RACING_CAMELS],
@@ -1637,10 +1831,19 @@ server.on('upgrade', (req, socket) => {
   };
   room.sockets.add(client);
 
-  const player = room.players.find(p => p.id === playerId);
-  if (player && !player.connected) {
-    player.connected = true;
-    bumpRoom(room);
+  const player = room.players.find(p => p.id === playerId && !p.isBot);
+  if (player) {
+    player.lastSeenAt = Date.now();
+    if (player.disconnectTimer) {
+      clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = null;
+    }
+    if (!player.connected) {
+      player.connected = true;
+      bumpRoom(room);
+    } else {
+      wsSend(client, { type: 'state', state: serializeRoomForPlayer(room, playerId) });
+    }
   } else {
     wsSend(client, { type: 'state', state: serializeRoomForPlayer(room, playerId) });
   }
@@ -1651,9 +1854,10 @@ server.on('upgrade', (req, socket) => {
       return;
     }
     wsSendPing(client);
-  }, 25000);
+  }, 20000);
 
   socket.on('data', chunk => {
+    if (player) player.lastSeenAt = Date.now();
     client.buffer = Buffer.concat([client.buffer, chunk]);
     while (client.buffer.length >= 2) {
       const byte0 = client.buffer[0];
@@ -1709,11 +1913,16 @@ server.on('upgrade', (req, socket) => {
     client.closed = true;
     room.sockets.delete(client);
     if (player) {
-      const stillOpen = [...room.sockets].some(c => c.playerId === playerId && !c.closed);
-      if (!stillOpen) {
-        player.connected = false;
-        broadcastRoom(room);
-      }
+      if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = setTimeout(() => {
+        player.disconnectTimer = null;
+        const stillOpen = [...room.sockets].some(c => c.playerId === playerId && !c.closed);
+        const recentlySeen = (Date.now() - (player.lastSeenAt || 0)) < 10000;
+        if (!stillOpen && !recentlySeen && player.connected) {
+          player.connected = false;
+          bumpRoom(room);
+        }
+      }, 12000);
     }
   };
 
@@ -1726,6 +1935,9 @@ setInterval(() => {
   for (const [id, room] of rooms.entries()) {
     if (room.updatedAt < cutoff && room.sockets.size === 0) {
       if (room.botTimer) clearTimeout(room.botTimer);
+      for (const p of room.players) {
+        if (p.disconnectTimer) clearTimeout(p.disconnectTimer);
+      }
       rooms.delete(id);
     }
   }
@@ -1735,13 +1947,13 @@ verifyStackingInvariants();
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('');
-  console.log('🐪 ======================================================');
-  console.log(`🐪  Camel Up (2nd Edition) Server running on port ${PORT}`);
-  console.log('🐪  2nd Ed. stacking invariants verified ✓');
-  console.log(`🐪  Local URL:  http://localhost:${PORT}`);
-  console.log('🐪 ------------------------------------------------------');
-  console.log('🐪  To share a public Chrome link via Cloudflare Tunnel:');
-  console.log(`🐪  cloudflared tunnel --url http://localhost:${PORT}`);
-  console.log('🐪 ======================================================');
+  console.log('🐫 ======================================================');
+  console.log(`🐫  Camel Up (2nd Edition) Server running on port ${PORT}`);
+  console.log('🐫  2nd Ed. stacking invariants verified ✓');
+  console.log(`🐫  Local URL:  http://localhost:${PORT}`);
+  console.log('🐫 ------------------------------------------------------');
+  console.log('🐫  To share a public Chrome link via Cloudflare Tunnel:');
+  console.log(`🐫  cloudflared tunnel --url http://localhost:${PORT}`);
+  console.log('🐫 ======================================================');
   console.log('');
 });

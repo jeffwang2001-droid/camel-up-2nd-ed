@@ -499,6 +499,8 @@
       0 5px 10px rgba(44, 30, 18, 0.34),
       inset 0 2px 4px rgba(255, 255, 255, 0.42),
       inset 0 -4px 6px rgba(0, 0, 0, 0.28);
+  }
+  .die-tent.physical-die.die-pop-once {
     animation: miniDiePop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
   }
   @keyframes miniDiePop {
@@ -877,16 +879,286 @@
     .die-pip { width: 20px; height: 20px; }
     .roll-burst-ring { width: 126px; height: 126px; border-radius: 26px; }
   }
+
+  /* =========================================================================
+     TURN TIMERS, BIGGER PREDICTOR CARDS & STEP-BY-STEP SCORE CALCULATION
+     ========================================================================= */
+  .turn-right-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .turn-timer-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 900;
+    font-size: 13.5px;
+    background: #fff3d1;
+    color: #78350f;
+    border: 1.5px solid #e5a93b;
+    padding: 4px 11px;
+    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    letter-spacing: 0.4px;
+  }
+  .player-cum-timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #6b4f2d;
+    background: #f5ebd8;
+    border: 1px solid #dec69c;
+    padding: 1px 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .sb-row.active-turn .player-cum-timer {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+  }
+
+  /* Bigger Round Winner Predictor Cards held by each player */
+  .held-cards-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 4px;
+    align-items: center;
+  }
+  .predictor-card {
+    position: relative;
+    min-width: 58px;
+    height: 70px;
+    padding: 5px 7px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 900;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 4px 9px rgba(44, 30, 18, 0.22);
+    transition: transform 0.24s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.24s ease, filter 0.24s ease, border-color 0.24s ease;
+    user-select: none;
+  }
+  .predictor-card.camel-yellow {
+    border-color: rgba(113, 63, 18, 0.45);
+  }
+  .predictor-card .pcard-top {
+    font-size: 9.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    opacity: 0.95;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    line-height: 1;
+  }
+  .predictor-card .pcard-val {
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 900;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  }
+  .predictor-card.camel-yellow .pcard-val {
+    text-shadow: none;
+  }
+  .predictor-card .pcard-unit {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    opacity: 0.92;
+    line-height: 1;
+  }
+  .predictor-card.pyramid-held-card {
+    background: linear-gradient(145deg, #fbbf24, #b45309);
+    color: #fffbeb;
+    border-color: #fde68a;
+  }
+  .predictor-card.partner-held-card {
+    background: linear-gradient(145deg, #0d9488, #115e59);
+    color: #f0fdfa;
+    border-color: #99f6e4;
+  }
+  .predictor-card.mystery-overall-card {
+    background: linear-gradient(145deg, #4b3621, #2c1e12);
+    color: #ffd372;
+    border-color: #d99100;
+  }
+
+  /* 1-Second Score Calculation Glow States */
+  .predictor-card.card-glow-gold {
+    transform: translateY(-7px) scale(1.17) !important;
+    z-index: 30;
+    border-color: #fef08a !important;
+    box-shadow:
+      0 0 0 3.5px #fde047,
+      0 0 28px 10px rgba(250, 204, 21, 0.96),
+      0 12px 22px rgba(0, 0, 0, 0.36) !important;
+  }
+  .predictor-card.card-glow-grey {
+    transform: translateY(-7px) scale(1.17) !important;
+    z-index: 30;
+    background: linear-gradient(145deg, #9ca3af, #6b7280) !important;
+    color: #f8fafc !important;
+    border-color: #f1f5f9 !important;
+    box-shadow:
+      0 0 0 3.5px #cbd5e1,
+      0 0 28px 10px rgba(156, 163, 175, 0.98),
+      0 12px 22px rgba(30, 41, 59, 0.38) !important;
+  }
+  .predictor-card.card-glow-loss {
+    transform: translateY(-5px) scale(1.11) !important;
+    z-index: 30;
+    border-color: #fecaca !important;
+    box-shadow:
+      0 0 0 3px #f87171,
+      0 0 24px 7px rgba(239, 68, 68, 0.9),
+      0 10px 18px rgba(0, 0, 0, 0.32) !important;
+  }
+  .pcard-place-pill {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 99px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    z-index: 35;
+  }
+  .pcard-place-pill.pill-gold { background: #fef08a; color: #713f12; border: 1px solid #eab308; }
+  .pcard-place-pill.pill-grey { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; }
+  .pcard-place-pill.pill-loss { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+
+  .pcard-scored-stamp {
+    position: absolute;
+    bottom: -7px;
+    right: -6px;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 99px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+    z-index: 32;
+  }
+  .pcard-scored-stamp.stamp-pos { background: #16a34a; color: #fff; border: 1px solid #bbf7d0; }
+  .pcard-scored-stamp.stamp-grey { background: #64748b; color: #fff; border: 1px solid #e2e8f0; }
+  .pcard-scored-stamp.stamp-neg { background: #dc2626; color: #fff; border: 1px solid #fecaca; }
+
+  .sb-money {
+    position: relative;
+    transition: transform 0.22s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .sb-money.score-bump-pos {
+    transform: scale(1.22);
+    background: #fde68a !important;
+    box-shadow: 0 0 16px rgba(234, 179, 8, 0.85);
+  }
+  .sb-money.score-bump-grey {
+    transform: scale(1.2);
+    background: #e2e8f0 !important;
+    color: #1e293b !important;
+    border-color: #94a3b8 !important;
+    box-shadow: 0 0 16px rgba(148, 163, 184, 0.9);
+  }
+  .sb-money.score-bump-neg {
+    transform: scale(1.16);
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    border-color: #f87171 !important;
+  }
+  .score-delta-pop {
+    display: inline-block;
+    margin-right: 6px;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    animation: deltaPopAnim 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  .score-delta-pop.pos { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .score-delta-pop.grey { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .score-delta-pop.neg { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  @keyframes deltaPopAnim {
+    0% { transform: translateY(6px) scale(0.6); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* Animated Scoring Modal Showcase */
+  .modal.scoring-modal {
+    max-width: 720px;
+  }
+  .scoring-stage-banner {
+    background: linear-gradient(135deg, #2c1e12, #523418);
+    color: #fff8e7;
+    border: 2px solid #f4c152;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 10px 0 14px;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+  }
+  .scoring-player-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .scoring-p-row {
+    background: #fff;
+    border: 1.5px solid #e6cfa8;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .scoring-p-row.row-focus {
+    border-color: #eab308;
+    background: #fffbeb;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.22);
+  }
+  .scoring-p-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .overall-pile-box {
+    background: #faf1e1;
+    border: 1.5px solid #e4cca0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <div class="brand">
-    <span>🐪 Camel Up</span>
+    <span>🐫 Camel Up</span>
     <small>2nd Edition</small>
   </div>
   <div class="topbar-right">
+    <button id="soundToggleBtn" class="btn btn-soft btn-sm" style="padding:4px 10px; font-size:12px;">🔊 Sound</button>
     <span id="connPill" class="pill hidden"><span id="connDot" class="dot"></span><span id="connText">Connecting</span></span>
     <span id="roomPill" class="pill hidden">Room: <strong id="topRoomCode"></strong></span>
     <button id="topCopyBtn" class="btn btn-primary btn-sm hidden">🔗 Copy Invite Link</button>
@@ -897,7 +1169,7 @@
 <!-- HOME / JOIN VIEW -->
 <main id="homeView" class="center-wrap">
   <div class="hero">
-    <h1>🐪 Camel Up — 2nd Edition</h1>
+    <h1>🐫 Camel Up — 2nd Edition</h1>
     <p>6-Die Pyramid · Crazy Black &amp; White Camels · Spectator Tiles · 6+ Partnerships · Smart AI Bots</p>
   </div>
 
@@ -1058,9 +1330,172 @@
 
 <script>
 (() => {
-  const AVATARS = ['🐪', '🏜️', '🏺', '🌴', '☀️', '🧭', '👑', '💎', '🦂', '⛺'];
+  const AVATARS = ['🐫', '🏜️', '🏺', '🌴', '☀️', '🧭', '👑', '💎', '🦂', '⛺'];
   const RACING_CAMELS = ['blue', 'green', 'yellow', 'red', 'purple'];
   const CRAZY_CAMELS = ['black', 'white'];
+
+  function fmtPts(n) {
+    const abs = Math.abs(Number(n) || 0);
+    return `${n} ${abs === 1 ? 'Point' : 'Points'}`;
+  }
+
+  function formatMMSS(ms) {
+    const totalSec = Math.max(0, Math.floor((ms || 0) / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  // =========================================================================
+  // PROCEDURAL WEB AUDIO SOUND EFFECTS (DICE, CAMEL HOPS, SCORING)
+  // =========================================================================
+  const sfx = (() => {
+    let ctx = null;
+    let muted = localStorage.getItem('camelup_muted') === '1';
+
+    function ensureCtx() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+      window.addEventListener(ev, () => {
+        if (!muted && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        else if (!muted && !ctx) ensureCtx();
+      }, { passive: true });
+    });
+
+    function noiseBurst(c, startTime, duration, freq, q, gainVal) {
+      const len = Math.max(1, Math.floor(c.sampleRate * duration));
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const filt = c.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(freq, startTime);
+      filt.Q.setValueAtTime(q, startTime);
+      const g = c.createGain();
+      g.gain.setValueAtTime(gainVal, startTime);
+      g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(c.destination);
+      src.start(startTime);
+      src.stop(startTime + duration + 0.01);
+    }
+
+    function tone(c, startTime, duration, fStart, fEnd, type, gainVal) {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(fStart, startTime);
+      if (fEnd && fEnd !== fStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), startTime + duration);
+      }
+      g.gain.setValueAtTime(gainVal, startTime);
+      g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.01);
+    }
+
+    return {
+      isMuted: () => muted,
+      toggleMute() {
+        muted = !muted;
+        localStorage.setItem('camelup_muted', muted ? '1' : '0');
+        if (!muted) ensureCtx();
+        return muted;
+      },
+      diceTick(idx = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        const pitch = 580 + ((idx * 67) % 280) + (Math.random() * 60 - 30);
+        noiseBurst(c, t, 0.045, 1400 + (idx % 3) * 250, 3.2, 0.16);
+        tone(c, t, 0.045, pitch, pitch * 0.72, 'triangle', 0.14);
+      },
+      diceLand() {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        tone(c, t, 0.12, 165, 58, 'sine', 0.28);
+        noiseBurst(c, t, 0.06, 950, 2.4, 0.22);
+        tone(c, t + 0.045, 0.065, 760, 520, 'triangle', 0.16);
+      },
+      camelLift() {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        tone(c, t, 0.09, 260, 420, 'sine', 0.13);
+      },
+      camelHopStart(stepIdx = 0, isCrazy = false) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        const base = isCrazy ? 320 - stepIdx * 24 : 300 + stepIdx * 45;
+        tone(c, t, 0.14, base, base * (isCrazy ? 0.82 : 1.32), 'sine', 0.12);
+      },
+      camelHopLand(stepIdx = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        const woodPitch = 420 + stepIdx * 40;
+        tone(c, t, 0.085, 135, 62, 'sine', 0.22);
+        tone(c, t, 0.055, woodPitch, woodPitch * 0.68, 'triangle', 0.16);
+        noiseBurst(c, t, 0.038, 820, 3.0, 0.11);
+      },
+      tileTrigger(isCheer) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        if (isCheer) {
+          tone(c, t, 0.11, 523.25, 523.25, 'triangle', 0.16);
+          tone(c, t + 0.09, 0.16, 659.25, 783.99, 'triangle', 0.18);
+        } else {
+          tone(c, t, 0.12, 370, 277, 'sawtooth', 0.1);
+          tone(c, t + 0.1, 0.16, 260, 185, 'triangle', 0.14);
+        }
+      },
+      cardGlow(glow) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        if (glow === 'gold') {
+          tone(c, t, 0.22, 587.33, 880, 'sine', 0.12);
+        } else if (glow === 'grey') {
+          tone(c, t, 0.2, 440, 523.25, 'sine', 0.1);
+        } else {
+          tone(c, t, 0.18, 280, 210, 'triangle', 0.1);
+        }
+      },
+      scoreAdd(delta) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t = c.currentTime;
+        if (delta >= 2) {
+          tone(c, t, 0.11, 659.25, 659.25, 'triangle', 0.16);
+          tone(c, t + 0.08, 0.18, 987.77, 1046.5, 'triangle', 0.18);
+        } else if (delta === 1) {
+          tone(c, t, 0.15, 587.33, 783.99, 'triangle', 0.15);
+        } else if (delta < 0) {
+          tone(c, t, 0.16, 240, 165, 'sine', 0.15);
+        }
+      }
+    };
+  })();
 
   const SPACE_COORDS = {
     1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [1, 4], 5: [1, 5],
@@ -1092,27 +1527,44 @@
   let playerId = null;
   let ws = null;
   let wsConnected = false;
+  let wsPingTimer = null;
+  let connDebounceTimer = null;
   let pollTimer = null;
   let reconnectTimer = null;
   let activeTab = 'roll';
   let tileSide = 'cheer';
   let selectedFinishCamel = null;
   let lastSeenLegSummary = 0;
+  let lastSeenLegSummaryId = null;
   let finalModalShown = false;
   let createAvatar = AVATARS[0];
   let joinAvatar = AVATARS[1];
 
-  // Animation & Turn Transition State
+  // Dice non-flashing tracker (only pop-animate a newly rolled die once)
+  let animatedDiceLeg = 0;
+  let animatedDiceCount = 0;
+
+  // Turn timer sync state
+  let stateReceivedPerf = performance.now();
+  let baseTurnElapsedMs = 0;
+  let trackedTurnKey = null;
+  let localTurnStartPerf = null;
+
+  // Animation, Scoring & Turn Transition State
   let lastSeenRollId = null;
   let lastAnnouncedTurnKey = null;
   let hasInitialGameState = false;
   let sequenceActive = false;       // true during dice roll + slow camel movement
+  let scoringAnimActive = false;    // true during step-by-step score calculation
+  let scoringSkipRequested = false;
+  let scoringScoreboardOverride = null; // { holdingsByPlayer, scoresByPlayer, activeCardKey, activeGlow, activePill, stampsByKey, bumpPlayerId, bumpClass, deltaPopByPlayer }
   let rollRequestInFlight = false;
   let displayOverride = null;       // { track, spectatorTiles, rolledDice, hiddenCamels, liftingCamels, activeSpace, activeSpaceMode, pulseTileSpace, settledSpace }
   let pendingLegModal = null;
   let pendingFinalModal = null;
   let animTimers = [];
   let animRafs = [];
+  let scoringTimers = [];
   let turnBannerTimers = [];
 
   const $ = id => document.getElementById(id);
@@ -1133,7 +1585,7 @@
       .replace(/"/g, '&quot;');
   }
 
-  // Embossed Gold Coin SVG (replaces red triangles everywhere)
+  // Embossed Gold Coin SVG (Points emblem)
   function renderCoinIcon(size = 15) {
     return `<svg class="coin-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
       <defs>
@@ -1149,7 +1601,13 @@
     </svg>`;
   }
 
-  // 3D Wooden Camel Meeple SVG
+  function renderMiniTwoHumpSvg(size = 14) {
+    return `<svg width="${size}" height="${Math.round(size * 0.72)}" viewBox="0 0 36 26" fill="currentColor" aria-hidden="true" style="flex-shrink:0;">
+      <path d="M3 24 L3 16 C3 12 6 10 9 10 C11 4 14 2 16.5 2 C19 2 20 6 21 9.5 C22 6 23.5 2 26 2 C28.5 2 30 6 31 10 L32.5 6 C33.5 4 35.5 4 35.5 6.5 L33.5 13 L33.5 24 L29.5 24 L29.5 18 L10 18 L10 24 Z"/>
+    </svg>`;
+  }
+
+  // 3D Two-Hump Wooden Camel Meeple SVG
   function renderCamelMeeple(color, stackIdx, stackLen, isLifting = false) {
     const st = MEEPLE_STYLE[color] || MEEPLE_STYLE.blue;
     const isCrazy = CRAZY_CAMELS.includes(color);
@@ -1161,36 +1619,65 @@
       ? `<span class="top-crown-badge">▲ TOP</span>`
       : '';
 
+    // Two distinct Bactrian humps (rear hump peaking at x=38, valley at x=50, front hump peaking at x=62)
+    const bodyPath = 'M14 41 L14 29 C14 22 19 18 25 18 L27 18 C30 9 34 4 38.5 4 C43 4 46.5 10 49.5 16 Q50.8 18 52 16 C55 10 58 4 62.5 4 C67 4 71 9 73.5 17 L77 17 L80 10 C82 5 86 3 91 4 L96 6 C98 7 98 11 95 12 L88 13 L84 24 L84 41 L73 41 L73 32 C65 34 38 34 30 32 L30 41 Z';
+
     return `
       <div class="camel-meeple ${isLifting ? 'lifting-unit' : ''}"
            data-camel="${color}"
            style="z-index:${stackIdx + 2}; transform: translateX(${staggerX}px);">
         ${crown}
-        <svg viewBox="0 0 100 44" aria-label="${color} camel">
-          <!-- Back bevel for 3D wooden thickness -->
+        <svg viewBox="0 0 100 45" aria-label="${color} two-hump camel">
           <g transform="${flipTransform}">
-            <path d="M16 41 L16 29 C16 22 22 17 29 17 L35 17 C39 10 46 6 53 6 C60 6 65 11 68 17 L73 17 L77 10 C79 6 83 4 88 5 L94 7 C96 8 96 12 93 13 L86 14 L82 24 L82 41 L71 41 L71 32 C64 34 40 34 33 32 L33 41 Z"
-                  fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.88"/>
-            <!-- Main wooden body silhouette with notched straddling legs & saddle -->
-            <path d="M16 40 L16 28 C16 21 22 16 29 16 L35 16 C39 9 46 5 53 5 C60 5 65 10 68 16 L73 16 L77 9 C79 5 83 3 88 4 L94 6 C96 7 96 11 93 12 L86 13 L82 23 L82 40 L71 40 L71 31 C64 33 40 33 33 31 L33 40 Z"
-                  fill="${st.main}" stroke="${st.stroke}" stroke-width="2" stroke-linejoin="round"/>
-            <!-- Top highlight along hump and neck -->
-            <path d="M23 19 C28 17 34 17 38 14 C42 9 47 7 53 7 C59 7 63 10 66 16"
-                  fill="none" stroke="${st.light}" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+            <!-- Back bevel for 3D wooden thickness -->
+            <path d="${bodyPath}" fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.88"/>
+            <!-- Main wooden body silhouette with TWO humps & straddling legs -->
+            <path d="${bodyPath}" fill="${st.main}" stroke="${st.stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Top highlight along both humps -->
+            <path d="M28 17 C31 10 34.5 6.2 38.5 6.2 C42.2 6.2 45.5 10.5 48.2 15.5 M53.2 15.5 C55.8 10.5 58.8 6.2 62.5 6.2 C66.2 6.2 69.5 10 72 16.5"
+                  fill="none" stroke="${st.light}" stroke-width="2.4" stroke-linecap="round" opacity="0.76"/>
             <!-- Eye -->
-            <circle cx="85" cy="9.5" r="1.7" fill="${st.text}" opacity="0.9"/>
+            <circle cx="87.5" cy="8.8" r="1.7" fill="${st.text}" opacity="0.92"/>
           </g>
           <!-- Upright readable label -->
-          <text x="${isCrazy ? 49 : 51}" y="26.5" text-anchor="middle"
-                font-size="11.5" font-weight="900" letter-spacing="0.4"
+          <text x="${isCrazy ? 49 : 50}" y="28" text-anchor="middle"
+                font-size="11" font-weight="900" letter-spacing="0.4"
                 fill="${st.text}" font-family="system-ui, -apple-system, sans-serif">${st.tag}</text>
         </svg>
       </div>
     `;
   }
 
-  // Physical Miniature Die inside Courtyard Tent
-  function renderMiniPhysicalDie(d) {
+  function renderPredictorCardHtml({ key, camel, value, unitLabel = null, extraCls = '', glow = '', pillText = '', pillCls = '', stampText = '', stampCls = '', topLabel = null }) {
+    const glowClass = glow === 'gold' ? 'card-glow-gold' : glow === 'grey' ? 'card-glow-grey' : glow === 'loss' ? 'card-glow-loss' : '';
+    const camelClass = camel ? `camel-${camel}` : '';
+    const hdr = topLabel !== null
+      ? topLabel
+      : `${renderMiniTwoHumpSvg(13)}<span>${escapeHtml((camel || '').slice(0, 3).toUpperCase())}</span>`;
+    const unit = unitLabel !== null ? unitLabel : (Math.abs(Number(value)) === 1 ? 'Point' : 'Points');
+    return `
+      <div class="predictor-card ${camelClass} ${extraCls} ${glowClass}" ${key ? `data-card-key="${escapeHtml(key)}"` : ''}>
+        ${pillText ? `<span class="pcard-place-pill ${pillCls}">${escapeHtml(pillText)}</span>` : ''}
+        <div class="pcard-top">${hdr}</div>
+        <div class="pcard-val">${escapeHtml(String(value))}</div>
+        <div class="pcard-unit">${escapeHtml(unit)}</div>
+        ${stampText ? `<span class="pcard-scored-stamp ${stampCls}">${escapeHtml(stampText)}</span>` : ''}
+      </div>
+    `;
+  }
+
+  // Physical Miniature Die inside Courtyard Tent (only animates once when newly rolled!)
+  function renderMiniPhysicalDie(d, slotIndex, legNum) {
+    if (legNum !== animatedDiceLeg) {
+      animatedDiceLeg = legNum;
+      animatedDiceCount = 0;
+    }
+    let popCls = '';
+    if (slotIndex >= animatedDiceCount) {
+      popCls = 'die-pop-once';
+      animatedDiceCount = slotIndex + 1;
+    }
+
     const faceClass = d.dieColor === 'grey'
       ? (d.greyFace === 'black' ? 'die-face-grey-black' : 'die-face-grey-white')
       : 'die-face-' + d.dieColor;
@@ -1202,7 +1689,7 @@
       ? `Grey die: ${d.greyFace} ${d.steps} (moved ${d.movedCamel})`
       : `${d.dieColor.charAt(0).toUpperCase() + d.dieColor.slice(1)} rolled ${d.steps}`;
     return `
-      <div class="die-tent physical-die ${faceClass}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
+      <div class="die-tent physical-die ${faceClass} ${popCls}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
         <div class="mini-die-pips">${pips}</div>
       </div>
     `;
@@ -1218,6 +1705,13 @@
     }, ms);
     animTimers.push(id);
     return id;
+  }
+
+  function clearScoringAnims() {
+    while (scoringTimers.length) clearTimeout(scoringTimers.pop());
+    scoringAnimActive = false;
+    scoringSkipRequested = false;
+    scoringScoreboardOverride = null;
   }
 
   function clearAllSequenceAnims() {
@@ -1249,7 +1743,7 @@
   // Smooth 0.5-second paced non-blocking turn transition banner
   function scheduleTurnTransitionBanner(force = false) {
     if (!state || state.phase !== 'playing' || !state.game) return;
-    if (sequenceActive) return;
+    if (sequenceActive || scoringAnimActive) return;
 
     const g = state.game;
     const key = `${g.legNumber}_${g.turnNumber}_${g.currentPlayerId}`;
@@ -1262,10 +1756,10 @@
 
     clearTurnBanner();
     const t1 = setTimeout(() => {
-      if (!state || state.phase !== 'playing' || sequenceActive) return;
+      if (!state || state.phase !== 'playing' || sequenceActive || scoringAnimActive) return;
       const b = $('turnToastBanner');
       b.className = 'turn-toast-banner' + (isMe ? ' your-turn-callout' : '');
-      b.textContent = isMe ? '✨ YOUR TURN!' : `${curr.avatar || '🐪'} ${curr.name}'s TURN`;
+      b.textContent = isMe ? '✨ YOUR TURN!' : `${curr.avatar || '🐫'} ${curr.name}'s TURN`;
       void b.offsetWidth;
       b.classList.add('show');
 
@@ -1283,11 +1777,11 @@
       const fin = pendingFinalModal;
       pendingFinalModal = null;
       pendingLegModal = null;
-      openFinalSummaryModal(fin);
+      runAnimatedFinalScoring(fin);
     } else if (pendingLegModal) {
       const sum = pendingLegModal;
       pendingLegModal = null;
-      openLegSummaryModal(sum);
+      runAnimatedLegScoring(sum);
     }
   }
 
@@ -1332,7 +1826,6 @@
     const el = document.querySelector(`#boardGrid .space[data-space="${targetSpace}"]`);
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    // Anchor near bottom-center of the space; if crossing finish (17), glide slightly above #16
     const offsetY = spaceNum === 17 ? -26 : 0;
     return {
       x: rect.left + rect.width / 2,
@@ -1345,12 +1838,11 @@
       const start = performance.now();
       function frame(now) {
         const rawT = Math.min(1, (now - start) / durationMs);
-        // Smooth ease-in-out cubic
         const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
         const x = fromPt.x + (toPt.x - fromPt.x) * t;
         const baseY = fromPt.y + (toPt.y - fromPt.y) * t;
         const arc = dipUnder
-          ? Math.sin(rawT * Math.PI) * 14 // subtle downward slide underneath for Boo
+          ? Math.sin(rawT * Math.PI) * 14
           : -Math.sin(rawT * Math.PI) * arcHeight;
         const scale = dipUnder
           ? 1 - Math.sin(rawT * Math.PI) * 0.08
@@ -1380,6 +1872,7 @@
     const stepPath = roll.stepPath && roll.stepPath.length ? roll.stepPath : [roll.toSpace];
 
     // 1. Lift-off highlight on preTrack
+    sfx.camelLift();
     displayOverride = {
       track: roll.preTrack,
       spectatorTiles: roll.preSpectatorTiles,
@@ -1402,7 +1895,6 @@
       return;
     }
 
-    // Hide moving camels from their original space while they fly
     displayOverride.hiddenCamels = new Set(movingUnit);
     displayOverride.liftingCamels = new Set();
     renderGame();
@@ -1421,7 +1913,7 @@
 
     let currPt = fromPt;
 
-    // 3. Hop slowly space-by-space along stepPath (~580ms hop + 140ms pause)
+    // 3. Hop slowly space-by-space along stepPath with camel movement sound effects
     for (let i = 0; i < stepPath.length; i++) {
       if (!sequenceActive) return;
       const nextSpace = stepPath[i];
@@ -1436,7 +1928,9 @@
       displayOverride.activeSpaceMode = 'step-active';
       renderGame();
 
+      sfx.camelHopStart(i, !!roll.isCrazy);
       await animateHop(unitEl, currPt, nextPt, 580, 36, false);
+      sfx.camelHopLand(i);
       currPt = nextPt;
       if (!sequenceActive) return;
 
@@ -1448,6 +1942,7 @@
     // 4. Spectator tile bounce if triggered
     if (roll.triggeredTile && roll.bounceSpace) {
       const isCheer = roll.triggeredTile.side === 'cheer';
+      sfx.tileTrigger(isCheer);
       pillEl.className = 'flight-step-pill ' + (isCheer ? 'cheer-callout' : 'boo-callout');
       pillEl.textContent = isCheer ? '📣 +1 CHEER!' : '👎 -1 BOO!';
 
@@ -1464,7 +1959,9 @@
       displayOverride.activeSpaceMode = isCheer ? 'step-cheer' : 'step-boo';
       renderGame();
 
+      sfx.camelHopStart(stepPath.length, !isCheer);
       await animateHop(unitEl, currPt, bouncePt, 540, 28, !!roll.bounceUnderneath);
+      sfx.camelHopLand(stepPath.length);
       currPt = bouncePt;
       await sleepSeq(180);
     } else {
@@ -1499,6 +1996,7 @@
 
   function finishRollSequence() {
     clearAllSequenceAnims();
+    localTurnStartPerf = performance.now();
     renderGame();
     if (pendingFinalModal || pendingLegModal) {
       flushDeferredModals();
@@ -1511,6 +2009,9 @@
     clearAllSequenceAnims();
     clearTurnBanner();
     sequenceActive = true;
+
+    animatedDiceLeg = roll.legNumber;
+    animatedDiceCount = (roll.preRolledDice || []).length;
 
     // Freeze board on PRE-ROLL state while the die rolls
     displayOverride = {
@@ -1552,7 +2053,6 @@
       banner.classList.add('visible');
     }
 
-    // Lock rolling die to ONE color (the rolled die's color), cycling only 1-3 pips!
     const singleDieFace = roll.dieColor === 'grey'
       ? (roll.greyFace === 'black' ? 'grey-black' : 'grey-white')
       : roll.dieColor;
@@ -1562,8 +2062,8 @@
       renderBigDieFace(singleDieFace, (roll.steps % 3) + 1);
       stage.classList.add('visible');
       dieEl.classList.add('rolling');
+      sfx.diceTick(0);
 
-      // Decelerating pip-only ticks (same single die color throughout!)
       const tickDelays = [75, 80, 90, 105, 120, 145, 175, 210];
       let elapsed = 0;
       tickDelays.forEach((stepMs, idx) => {
@@ -1571,6 +2071,7 @@
         sched(() => {
           const nextPip = ((idx + roll.steps) % 3) + 1;
           renderBigDieFace(singleDieFace, nextPip);
+          sfx.diceTick(idx + 1);
         }, elapsed);
       });
 
@@ -1582,8 +2083,8 @@
         void dieEl.offsetWidth;
         dieEl.classList.add('landed');
         ring.classList.add('pop');
+        sfx.diceLand();
 
-        // Reveal the physical miniature die in the courtyard tent right as the big die lands
         if (displayOverride) {
           displayOverride.rolledDice = roll.postRolledDice;
           renderGame();
@@ -1595,10 +2096,10 @@
           $('rollTopTitle').innerHTML = roll.greyException
             ? `GREY DIE: <span class="accent-gold">${camelUpper} MOVES ${roll.steps}!</span>`
             : `GREY DIE: <span class="accent-gold">${faceUpper} ${roll.steps}!</span>`;
-          caption.textContent = `🐪 GREY (${faceUpper}) • ${roll.steps}`;
+          caption.textContent = `🐫 GREY (${faceUpper}) • ${roll.steps}`;
         } else {
           $('rollTopTitle').innerHTML = `<span class="accent-gold">${camelUpper}</span> ROLLED A <span class="accent-gold">${roll.steps}!</span>`;
-          caption.textContent = `🐪 ${camelUpper} • ${roll.steps}`;
+          caption.textContent = `🐫 ${camelUpper} • ${roll.steps}`;
         }
 
         const unitDesc = (roll.movingUnit && roll.movingUnit.length > 1)
@@ -1609,7 +2110,6 @@
         $('rollTopSub').textContent = subLine;
         caption.classList.add('visible');
 
-        // Hold briefly, then fade away overlay and begin slow step-by-step camel movement
         sched(() => {
           overlay.classList.add('fading');
           banner.classList.add('fading');
@@ -1632,7 +2132,7 @@
   }
 
   async function triggerPyramidRoll() {
-    if (rollRequestInFlight || sequenceActive) return;
+    if (rollRequestInFlight || sequenceActive || scoringAnimActive) return;
     rollRequestInFlight = true;
     startPendingRollBanner();
     try {
@@ -1654,7 +2154,46 @@
   }
 
   // =========================================================================
-  // NETWORKING & ROOM CONNECTION
+  // LIVE TURN & CUMULATIVE PLAYER TIMERS (00:00 MM:SS)
+  // =========================================================================
+  function getLiveTurnElapsedMs() {
+    if (!state || state.phase !== 'playing' || !state.game) return 0;
+    if (sequenceActive || scoringAnimActive) return 0;
+    if (localTurnStartPerf !== null && baseTurnElapsedMs < 0) {
+      return Math.max(0, performance.now() - localTurnStartPerf);
+    }
+    const raw = baseTurnElapsedMs + (performance.now() - stateReceivedPerf);
+    return Math.max(0, raw);
+  }
+
+  function getPlayerLiveCumulativeMs(p) {
+    const base = p.cumulativeTurnMs || 0;
+    if (!state || state.phase !== 'playing' || !state.game) return base;
+    if (sequenceActive || scoringAnimActive) return base;
+    if (state.game.currentPlayerId === p.id) {
+      return base + getLiveTurnElapsedMs();
+    }
+    return base;
+  }
+
+  function tickTurnTimersDOM() {
+    if (!state || !state.game) return;
+    const curEl = $('currentTurnTimer');
+    if (curEl) {
+      curEl.textContent = formatMMSS(getLiveTurnElapsedMs());
+    }
+    document.querySelectorAll('.player-cum-timer[data-pid]').forEach(el => {
+      const pid = el.getAttribute('data-pid');
+      const p = state.players.find(x => x.id === pid);
+      if (p) {
+        el.textContent = `⏱ ${formatMMSS(getPlayerLiveCumulativeMs(p))}`;
+      }
+    });
+  }
+  setInterval(tickTurnTimersDOM, 250);
+
+  // =========================================================================
+  // NETWORKING & ROOM CONNECTION (WITH HEARTBEAT & NO OFFLINE FLICKER)
   // =========================================================================
   function getInviteUrl() {
     return `${window.location.origin}/?room=${encodeURIComponent(roomId)}`;
@@ -1702,14 +2241,27 @@
     });
   }
 
-  function updateConnBadge() {
+  function updateConnBadge(immediate = false) {
     const pill = $('connPill');
     const dot = $('connDot');
     const txt = $('connText');
+    clearTimeout(connDebounceTimer);
     if (!roomId) { pill.classList.add('hidden'); return; }
     pill.classList.remove('hidden');
-    if (wsConnected) { dot.className = 'dot live'; txt.textContent = 'Live'; }
-    else { dot.className = 'dot sync'; txt.textContent = 'Syncing'; }
+    if (wsConnected) {
+      dot.className = 'dot live';
+      txt.textContent = 'Live';
+    } else if (immediate) {
+      dot.className = 'dot sync';
+      txt.textContent = 'Syncing';
+    } else {
+      connDebounceTimer = setTimeout(() => {
+        if (!wsConnected && roomId) {
+          dot.className = 'dot sync';
+          txt.textContent = 'Syncing';
+        }
+      }, 3500);
+    }
   }
 
   function startFallbackPolling() {
@@ -1721,20 +2273,33 @@
         const res = await api(`/api/rooms/${encodeURIComponent(roomId)}?playerId=${encodeURIComponent(playerId || '')}&v=${v}`);
         if (!res.unchanged && res.roomId) applyState(res);
       } catch {}
-    }, 1200);
+    }, 1500);
   }
 
   function stopConnections() {
-    if (ws) { try { ws.close(); } catch {} ws = null; }
+    if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+    clearTimeout(connDebounceTimer); connDebounceTimer = null;
+    if (ws) {
+      ws.onclose = null;
+      ws.onerror = null;
+      try { ws.close(); } catch {}
+      ws = null;
+    }
     wsConnected = false;
     clearInterval(pollTimer); pollTimer = null;
     clearTimeout(reconnectTimer); reconnectTimer = null;
-    updateConnBadge();
+    updateConnBadge(true);
   }
 
   function connectWebSocket() {
     if (!roomId) return;
-    if (ws) { try { ws.close(); } catch {} }
+    if (ws) {
+      ws.onclose = null;
+      ws.onerror = null;
+      try { ws.close(); } catch {}
+    }
+    if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const url = `${proto}//${window.location.host}/ws?room=${encodeURIComponent(roomId)}&playerId=${encodeURIComponent(playerId || '')}`;
     try { ws = new WebSocket(url); }
@@ -1742,8 +2307,13 @@
 
     ws.onopen = () => {
       wsConnected = true;
-      updateConnBadge();
+      updateConnBadge(true);
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      wsPingTimer = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: 'ping' })); } catch {}
+        }
+      }, 15000);
     };
     ws.onmessage = ev => {
       try {
@@ -1753,16 +2323,17 @@
     };
     ws.onclose = () => {
       wsConnected = false;
-      updateConnBadge();
+      if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+      updateConnBadge(false);
       startFallbackPolling();
       if (roomId) {
         clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(connectWebSocket, 2500);
+        reconnectTimer = setTimeout(connectWebSocket, 2200);
       }
     };
     ws.onerror = () => {
       wsConnected = false;
-      updateConnBadge();
+      updateConnBadge(false);
       startFallbackPolling();
     };
   }
@@ -1777,13 +2348,17 @@
     $('topCopyBtn').classList.remove('hidden');
     $('topLeaveBtn').classList.remove('hidden');
     lastSeenLegSummary = 0;
+    lastSeenLegSummaryId = null;
     finalModalShown = false;
     lastSeenRollId = null;
     lastAnnouncedTurnKey = null;
     hasInitialGameState = false;
+    animatedDiceLeg = 0;
+    animatedDiceCount = 0;
     pendingLegModal = null;
     pendingFinalModal = null;
     clearAllSequenceAnims();
+    clearScoringAnims();
     clearTurnBanner();
     applyState(initialState);
     connectWebSocket();
@@ -1792,10 +2367,12 @@
   function leaveRoom() {
     stopConnections();
     clearAllSequenceAnims();
+    clearScoringAnims();
     clearTurnBanner();
     pendingLegModal = null;
     pendingFinalModal = null;
     lastSeenRollId = null;
+    lastSeenLegSummaryId = null;
     lastAnnouncedTurnKey = null;
     hasInitialGameState = false;
     roomId = null;
@@ -1826,13 +2403,24 @@
 
   function applyState(newState, fromOwnRollClick = false) {
     state = newState;
+    stateReceivedPerf = performance.now();
+    if (state.game) {
+      baseTurnElapsedMs = state.game.turnElapsedMs || 0;
+      const tk = `${state.game.legNumber}_${state.game.turnNumber}_${state.game.currentPlayerId}`;
+      if (tk !== trackedTurnKey) {
+        trackedTurnKey = tk;
+        localTurnStartPerf = baseTurnElapsedMs >= 0 ? performance.now() - baseTurnElapsedMs : null;
+      }
+    }
     $('homeView').classList.add('hidden');
 
     if (state.phase === 'lobby') {
       hasInitialGameState = false;
       lastSeenRollId = null;
+      lastSeenLegSummaryId = null;
       lastAnnouncedTurnKey = null;
       clearAllSequenceAnims();
+      clearScoringAnims();
       clearTurnBanner();
       $('gameView').classList.add('hidden');
       $('lobbyView').classList.remove('hidden');
@@ -1848,33 +2436,48 @@
       if (!hasInitialGameState) {
         hasInitialGameState = true;
         lastSeenRollId = lr ? lr.id : null;
+        animatedDiceLeg = state.game.legNumber;
+        animatedDiceCount = (state.game.rolledDice || []).length;
         if (state.game.lastLegSummary) {
           lastSeenLegSummary = state.game.lastLegSummary.legNumber;
+          lastSeenLegSummaryId = state.game.lastLegSummary.id || String(state.game.lastLegSummary.legNumber);
         }
-        // Show initial turn banner smoothly when the race begins
-        scheduleTurnTransitionBanner(true);
+        if (state.phase === 'finished' && state.game.finalSummary) {
+          finalModalShown = true;
+          openFinalSummaryStatic(state.game.finalSummary);
+        } else {
+          scheduleTurnTransitionBanner(true);
+        }
       } else if (lr && lr.id !== lastSeenRollId) {
         lastSeenRollId = lr.id;
         triggeredNewRoll = true;
+        if (scoringAnimActive) {
+          clearScoringAnims();
+          $('modalBackdrop').classList.add('hidden');
+        }
         playRollAndMoveSequence(lr, fromOwnRollClick);
       }
 
       if (!triggeredNewRoll) {
         renderGame();
-        if (!sequenceActive) {
+        if (!sequenceActive && !scoringAnimActive) {
           scheduleTurnTransitionBanner(false);
         }
       }
 
-      if (state.phase === 'playing' && state.game.lastLegSummary && state.game.lastLegSummary.legNumber > lastSeenLegSummary) {
-        lastSeenLegSummary = state.game.lastLegSummary.legNumber;
-        if (sequenceActive) pendingLegModal = state.game.lastLegSummary;
-        else openLegSummaryModal(state.game.lastLegSummary);
+      const legSum = state.game.lastLegSummary;
+      const legSumKey = legSum ? (legSum.id || String(legSum.legNumber)) : null;
+      if (state.phase === 'playing' && legSum && legSumKey !== lastSeenLegSummaryId) {
+        lastSeenLegSummary = legSum.legNumber;
+        lastSeenLegSummaryId = legSumKey;
+        if (sequenceActive) pendingLegModal = legSum;
+        else runAnimatedLegScoring(legSum);
       }
       if (state.phase === 'finished' && state.game.finalSummary && !finalModalShown) {
         finalModalShown = true;
+        if (legSumKey) lastSeenLegSummaryId = legSumKey;
         if (sequenceActive) pendingFinalModal = state.game.finalSummary;
-        else openFinalSummaryModal(state.game.finalSummary);
+        else runAnimatedFinalScoring(state.game.finalSummary);
       }
     }
   }
@@ -1941,36 +2544,44 @@
   // =========================================================================
   function renderGame() {
     const g = state.game;
-    const isMyTurn = state.phase === 'playing' && !sequenceActive && state.you && g.currentPlayerId === state.you.id;
+    const isMyTurn = state.phase === 'playing' && !sequenceActive && !scoringAnimActive && state.you && g.currentPlayerId === state.you.id;
     const currentPlayer = state.players.find(p => p.id === g.currentPlayerId);
     const isHost = state.you && state.you.isHost;
 
     const banner = $('turnBanner');
     banner.className = 'turn-banner' + (isMyTurn ? ' your-turn' : '');
     if (sequenceActive) {
-      $('turnTitle').innerHTML = `🐪 Race in Motion...`;
+      $('turnTitle').innerHTML = `🐫 Race in Motion...`;
+    } else if (scoringAnimActive) {
+      $('turnTitle').innerHTML = `🧮 Calculating Scores...`;
     } else if (state.phase === 'finished') {
       $('turnTitle').innerHTML = `🏆 Race Complete!`;
     } else if (isMyTurn) {
       $('turnTitle').innerHTML = `✨ Your Turn, ${escapeHtml(state.you.name)}!`;
     } else {
-      $('turnTitle').innerHTML = `${escapeHtml(currentPlayer?.avatar || '🐪')} ${escapeHtml(currentPlayer?.name || 'Player')}'s Turn`;
+      $('turnTitle').innerHTML = `${escapeHtml(currentPlayer?.avatar || '🐫')} ${escapeHtml(currentPlayer?.name || 'Player')}'s Turn`;
     }
     $('turnEvent').textContent = g.lastEvent || '';
 
     const turnRight = $('turnRight');
+    const timerChip = state.phase === 'playing'
+      ? `<span class="turn-timer-pill" title="Current turn elapsed time">⏱️ <span id="currentTurnTimer">${formatMMSS(getLiveTurnElapsedMs())}</span></span>`
+      : '';
+
     if (sequenceActive) {
-      turnRight.innerHTML = `<span class="thinking-badge">🎲 Resolving roll...</span>`;
+      turnRight.innerHTML = `<div class="turn-right-wrap">${timerChip}<span class="thinking-badge">🎲 Resolving roll...</span></div>`;
+    } else if (scoringAnimActive) {
+      turnRight.innerHTML = `<div class="turn-right-wrap">${timerChip}<span class="thinking-badge">✨ Tallying points...</span></div>`;
     } else if (state.botThinking) {
       const icon = state.botThinking.difficulty === 'hard' ? '🦈' : state.botThinking.difficulty === 'medium' ? '🎯' : '🌱';
-      turnRight.innerHTML = `<span class="thinking-badge">${icon} ${escapeHtml(state.botThinking.name)} is thinking...</span>`;
+      turnRight.innerHTML = `<div class="turn-right-wrap">${timerChip}<span class="thinking-badge">${icon} ${escapeHtml(state.botThinking.name)} is thinking...</span></div>`;
     } else if (state.phase === 'finished') {
-      turnRight.innerHTML = `<button class="btn btn-primary btn-sm" id="reopenFinalBtn">🏆 View Final Results</button>`;
-      $('reopenFinalBtn').onclick = () => openFinalSummaryModal(g.finalSummary);
+      turnRight.innerHTML = `<div class="turn-right-wrap"><button class="btn btn-primary btn-sm" id="reopenFinalBtn">🏆 View Final Results</button></div>`;
+      $('reopenFinalBtn').onclick = () => openFinalSummaryStatic(g.finalSummary);
     } else {
       const rolledLen = (displayOverride ? displayOverride.rolledDice : g.rolledDice).length;
       const left = Math.max(0, 5 - rolledLen);
-      turnRight.innerHTML = `<span class="mini-neutral">Leg ${g.legNumber} · ${left} roll${left === 1 ? '' : 's'} left</span>`;
+      turnRight.innerHTML = `<div class="turn-right-wrap">${timerChip}<span class="mini-neutral">Round ${g.legNumber} · ${left} roll${left === 1 ? '' : 's'} left</span></div>`;
     }
 
     renderBoard(isMyTurn);
@@ -1999,6 +2610,10 @@
     const rolledDice = displayOverride ? displayOverride.rolledDice : g.rolledDice;
     const hiddenCamels = displayOverride ? displayOverride.hiddenCamels : new Set();
     const liftingCamels = displayOverride ? displayOverride.liftingCamels : new Set();
+
+    if (rolledDice.length === 0 && animatedDiceLeg === g.legNumber) {
+      animatedDiceCount = 0;
+    }
 
     const selectingTile = isMyTurn && activeTab === 'tile';
     const validSet = new Set(g.validSpectatorSpaces || []);
@@ -2078,7 +2693,7 @@
       if (!d) {
         tentsHtml += `<div class="die-tent" title="Unrolled die slot ${i + 1}">?</div>`;
       } else {
-        tentsHtml += renderMiniPhysicalDie(d);
+        tentsHtml += renderMiniPhysicalDie(d, i, g.legNumber);
       }
     }
 
@@ -2087,16 +2702,16 @@
     html += `
       <div class="courtyard">
         <div class="court-top">
-          <div class="leg-badge">🏜️ Leg ${g.legNumber}</div>
+          <div class="leg-badge">🏜️ Round ${g.legNumber}</div>
           <div class="rankings-strip">${rankHtml}</div>
         </div>
 
         <div class="pyramid-center">
           <button id="courtRollBtn" class="pyramid-btn" ${isMyTurn ? '' : 'disabled'}>
-            ${renderCoinIcon(18)} Shake Pyramid (+1 EP)
+            ${renderCoinIcon(18)} Shake Pyramid (+1 Point)
           </button>
           <div style="font-size:12px; color:#6b4f2d; font-weight:700;">
-            ${remDiceDisplay} dice in pyramid · Leg ends at 5 rolled
+            ${remDiceDisplay} dice in pyramid · Round ends at 5 rolled
           </div>
           <div class="dice-tents">${tentsHtml}</div>
         </div>
@@ -2130,7 +2745,7 @@
     const me = state.you ? state.players.find(p => p.id === state.you.id) : null;
 
     $('yourTurnTag').textContent = isMyTurn ? '🟢 Choose 1 action'
-      : (sequenceActive ? '🎬 Animating' : (state.phase === 'finished' ? '🏁 Game over' : '⏳ Waiting'));
+      : ((sequenceActive || scoringAnimActive) ? '🎬 Animating' : (state.phase === 'finished' ? '🏁 Game over' : '⏳ Waiting'));
     $('partnerTabBtn').classList.toggle('hidden', !g.partnershipsEnabled);
 
     document.querySelectorAll('#actionTabs .tab-btn').forEach(btn => {
@@ -2151,15 +2766,15 @@
       ).join(' ');
       body.innerHTML = `
         <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
-          Collect a Pyramid Ticket (${renderCoinIcon(14)} <strong>+1 EP</strong> at leg end) and release 1 random die.
-          <strong>5 of 6 dice</strong> roll each leg; 1 die stays inside.
+          Collect a Pyramid Ticket (${renderCoinIcon(14)} <strong>+1 Point</strong> at round end) and release 1 random die.
+          <strong>5 of 6 dice</strong> roll each round; 1 die stays inside.
         </p>
         <div style="margin-bottom:12px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
           <span style="font-size:12px; font-weight:700; color:var(--muted);">Still inside:</span>
           ${remColors}
         </div>
         <button id="panelRollBtn" class="btn btn-primary" style="width:100%; padding:12px;" ${isMyTurn ? '' : 'disabled'}>
-          ${renderCoinIcon(17)} Shake Pyramid &amp; Roll Die (+1 EP)
+          ${renderCoinIcon(17)} Shake Pyramid &amp; Roll Die (+1 Point)
         </button>
       `;
       $('panelRollBtn').onclick = () => triggerPyramidRoll();
@@ -2173,14 +2788,14 @@
         return `
           <button class="ticket-btn camel-${c}" data-camel="${c}" ${disabled ? 'disabled' : ''}>
             <span style="font-size:10.5px;">${c.toUpperCase()}</span>
-            <span class="ticket-val">${top ? top + ' EP' : '—'}</span>
-            <span class="ticket-rem">${stack.length} left</span>
+            <span class="ticket-val">${top ? top : '—'}</span>
+            <span class="ticket-rem">${top ? 'Points · ' + stack.length + ' left' : '0 left'}</span>
           </button>
         `;
       }).join('');
       body.innerHTML = `
         <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
-          Bet on which camel leads when this leg ends. <strong>1st:</strong> face value · <strong>2nd:</strong> +1 EP · <strong>3rd–5th:</strong> -1 EP.
+          Predict which camel leads when this round ends. <strong>1st:</strong> face value · <strong>2nd:</strong> +1 Point · <strong>3rd–5th:</strong> -1 Point.
         </p>
         <div class="ticket-grid">${buttons}</div>
       `;
@@ -2196,7 +2811,7 @@
           ${placed
             ? `Your tile is on <strong>Space #${placed.space}</strong> (${placed.side === 'cheer' ? '📣 +1' : '👎 -1'}). You can move it or flip its side!`
             : `Place your spectator tile on any highlighted empty space (not Space #1 or adjacent to another tile).`}
-          Earn <strong>+1 EP</strong> every time a camel unit lands on it!
+          Earn <strong>+1 Point</strong> every time a camel unit lands on it!
         </p>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
           <button id="pickCheerBtn" class="btn ${tileSide === 'cheer' ? 'btn-oasis' : 'btn-soft'}" style="flex:1;">📣 Cheering (+1, on top)</button>
@@ -2220,7 +2835,7 @@
       const cardsHtml = cards.length === 0
         ? `<div style="font-size:12.5px; color:var(--muted);">You have used all 5 of your finish cards.</div>`
         : `<div class="finish-cards">${cards.map(c =>
-            `<button class="fcard camel-${c} ${selectedFinishCamel === c ? 'selected' : ''}" data-c="${c}">🐪 ${c}</button>`
+            `<button class="fcard camel-${c} ${selectedFinishCamel === c ? 'selected' : ''}" data-c="${c}">🐫 ${c}</button>`
           ).join('')}</div>`;
 
       const myPlaced = (g.myOverallBets || []).map(b =>
@@ -2230,7 +2845,7 @@
       body.innerHTML = `
         <p style="margin:0 0 8px; font-size:13px; color:var(--muted);">
           Secretly bet a finish card on the <strong>Overall Winner</strong> or <strong>Overall Loser</strong>.
-          First correct bets earn <strong>8, 5, 3, 2, 1 EP</strong>; wrong bets cost -1 EP.
+          First correct bets earn <strong>8, 5, 3, 2, 1 Points</strong>; wrong bets cost -1 Point.
         </p>
         ${cardsHtml}
         <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -2257,23 +2872,23 @@
         const partner = state.players.find(p => p.id === me.partnerId);
         body.innerHTML = `
           <div style="font-size:13.5px; font-weight:700; color:var(--oasis);">
-            🤝 You are partnered with ${escapeHtml(partner?.avatar || '')} ${escapeHtml(partner?.name || 'Player')} for Leg ${g.legNumber}!
+            🤝 You are partnered with ${escapeHtml(partner?.avatar || '')} ${escapeHtml(partner?.name || 'Player')} for Round ${g.legNumber}!
           </div>
           <p style="margin:6px 0 0; font-size:12.5px; color:var(--muted);">
-            At leg scoring, you'll automatically copy the payout of their best positive leg betting ticket.
+            At round scoring, you'll automatically copy the payout of their best positive round predictor card.
           </p>
         `;
       } else {
         const avail = state.players.filter(p => p.id !== me.id && !p.partnerId);
         body.innerHTML = `
           <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
-            Choose an unpartnered player to form a leg partnership. At leg end, each partner scores 1 of the other's best positive leg tickets!
+            Choose an unpartnered player to form a round partnership. At round end, each partner scores 1 of the other's best positive round cards!
           </p>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            ${avail.length === 0 ? '<div style="font-size:13px; color:var(--muted);">No unpartnered players left this leg.</div>' : avail.map(p => `
+            ${avail.length === 0 ? '<div style="font-size:13px; color:var(--muted);">No unpartnered players left this round.</div>' : avail.map(p => `
               <button class="btn btn-soft partner-pick" data-pid="${p.id}" ${isMyTurn ? '' : 'disabled'} style="justify-content:space-between;">
                 <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
-                <span style="font-size:12px; color:var(--muted);">${p.legTickets.length} leg ticket${p.legTickets.length === 1 ? '' : 's'}</span>
+                <span style="font-size:12px; color:var(--muted);">${p.legTickets.length} card${p.legTickets.length === 1 ? '' : 's'}</span>
               </button>
             `).join('')}
           </div>
@@ -2289,27 +2904,74 @@
     const g = state.game;
     const legBtnWrap = $('legScoreBtnWrap');
     if (g.lastLegSummary) {
-      legBtnWrap.innerHTML = `<button class="btn btn-soft btn-sm" id="viewLastLegBtn" style="padding:3px 8px; font-size:11px;">Last Leg #${g.lastLegSummary.legNumber}</button>`;
-      $('viewLastLegBtn').onclick = () => openLegSummaryModal(g.lastLegSummary);
+      legBtnWrap.innerHTML = `<button class="btn btn-soft btn-sm" id="viewLastLegBtn" style="padding:3px 8px; font-size:11px;">Last Round #${g.lastLegSummary.legNumber}</button>`;
+      $('viewLastLegBtn').onclick = () => openLegSummaryStatic(g.lastLegSummary);
     } else {
       legBtnWrap.innerHTML = '';
     }
 
+    const ov = scoringScoreboardOverride;
+
     $('scoreboard').innerHTML = state.players.map(p => {
-      const isTurn = state.phase === 'playing' && g.currentPlayerId === p.id;
+      const isTurn = state.phase === 'playing' && !scoringAnimActive && g.currentPlayerId === p.id;
       const isMe = state.you && p.id === state.you.id;
-      const partner = p.partnerId ? state.players.find(x => x.id === p.partnerId) : null;
-      const ticketsHtml = p.legTickets.map(t =>
-        `<span class="mini-tag camel-${t.camel}">${t.camel.slice(0,3).toUpperCase()} ${t.value}</span>`
-      ).join('');
-      const pyrHtml = p.pyramidTickets > 0
-        ? `<span class="mini-coin-badge" title="Pyramid Tickets: +1 EP each at end of leg">${renderCoinIcon(13)} +1 EP ×${p.pyramidTickets}</span>`
-        : '';
+      const hold = ov && ov.holdingsByPlayer && ov.holdingsByPlayer[p.id] ? ov.holdingsByPlayer[p.id] : null;
+      const legTickets = hold ? hold.legTickets : p.legTickets;
+      const pyramidTickets = hold ? hold.pyramidTickets : p.pyramidTickets;
+      const partnerId = hold ? hold.partnerId : p.partnerId;
+      const partner = partnerId ? state.players.find(x => x.id === partnerId) : null;
+      const shownScore = (ov && ov.scoresByPlayer && ov.scoresByPlayer[p.id] !== undefined)
+        ? ov.scoresByPlayer[p.id]
+        : p.money;
+
+      const cardsHtml = legTickets.map((t, idx) => {
+        const cKey = `t_${p.id}_${t.id || idx}`;
+        const isGlow = ov && ov.activeCardKey === cKey;
+        const stamp = ov && ov.stampsByKey ? ov.stampsByKey[cKey] : null;
+        return renderPredictorCardHtml({
+          key: cKey,
+          camel: t.camel,
+          value: t.value,
+          glow: isGlow ? ov.activeGlow : '',
+          pillText: isGlow ? ov.activePillText : '',
+          pillCls: isGlow ? ov.activePillCls : '',
+          stampText: stamp ? stamp.text : '',
+          stampCls: stamp ? stamp.cls : ''
+        });
+      }).join('');
+
+      let pyrCardHtml = '';
+      if (pyramidTickets > 0) {
+        const pyrKey = `pyr_${p.id}`;
+        const isGlow = ov && ov.activeCardKey === pyrKey;
+        const stamp = ov && ov.stampsByKey ? ov.stampsByKey[pyrKey] : null;
+        pyrCardHtml = renderPredictorCardHtml({
+          key: pyrKey,
+          camel: null,
+          extraCls: 'pyramid-held-card',
+          topLabel: `<span>🔺 PYR</span>`,
+          value: `+${pyramidTickets}`,
+          unitLabel: pyramidTickets === 1 ? 'Point' : 'Points',
+          glow: isGlow ? ov.activeGlow : '',
+          pillText: isGlow ? ov.activePillText : '',
+          pillCls: isGlow ? ov.activePillCls : '',
+          stampText: stamp ? stamp.text : '',
+          stampCls: stamp ? stamp.cls : ''
+        });
+      }
+
       const tileHtml = p.spectatorTilePlaced
         ? `<span class="mini-neutral">${p.spectatorTilePlaced.side === 'cheer' ? '📣' : '👎'} #${p.spectatorTilePlaced.space}</span>`
         : '';
       const partnerHtml = partner ? `<span class="mini-neutral">🤝 ${escapeHtml(partner.name)}</span>` : '';
       const botTag = p.isBot ? `<span class="mini-neutral">${p.difficulty === 'hard' ? '🦈 Hard' : p.difficulty === 'medium' ? '🎯 Med' : '🌱 Easy'}</span>` : '';
+
+      const bumpCls = (ov && ov.bumpPlayerId === p.id) ? ov.bumpClass : '';
+      const deltaPop = (ov && ov.deltaPopByPlayer && ov.deltaPopByPlayer[p.id])
+        ? `<span class="score-delta-pop ${ov.deltaPopByPlayer[p.id].cls}">${escapeHtml(ov.deltaPopByPlayer[p.id].text)}</span>`
+        : '';
+
+      const hasTrayItems = cardsHtml || pyrCardHtml;
 
       return `
         <div class="sb-row ${isTurn ? 'active-turn' : ''}">
@@ -2317,13 +2979,18 @@
             <div class="sb-name">
               <span>${escapeHtml(p.avatar)}</span>
               <span>${escapeHtml(p.name)}${isMe ? ' (You)' : ''}</span>
+              <span class="player-cum-timer" data-pid="${escapeHtml(p.id)}" title="Cumulative turn time">⏱ ${formatMMSS(getPlayerLiveCumulativeMs(p))}</span>
               ${botTag}
               ${!p.isBot && !p.connected ? '<span class="mini-neutral">offline</span>' : ''}
             </div>
-            <div class="sb-money">${p.money} EP</div>
+            <div>
+              ${deltaPop}
+              <span class="sb-money ${bumpCls}">${fmtPts(shownScore)}</span>
+            </div>
           </div>
+          ${hasTrayItems ? `<div class="held-cards-tray">${cardsHtml}${pyrCardHtml}</div>` : ''}
           <div class="sb-meta">
-            ${ticketsHtml}${pyrHtml}${tileHtml}${partnerHtml}
+            ${tileHtml}${partnerHtml}
             <span class="mini-neutral" title="Overall Finish Cards remaining">🃏 ${p.finishCardsCount}/5</span>
           </div>
         </div>
@@ -2332,48 +2999,513 @@
   }
 
   // =========================================================================
-  // MODALS
+  // STEP-BY-STEP ANIMATED SCORE CALCULATION & SUMMARY MODALS
   // =========================================================================
-  function openLegSummaryModal(sum) {
+  function schedScore(fn, ms) {
+    const id = setTimeout(() => {
+      scoringTimers = scoringTimers.filter(t => t !== id);
+      fn();
+    }, ms);
+    scoringTimers.push(id);
+    return id;
+  }
+
+  function sleepScoring(ms) {
+    if (scoringSkipRequested) return Promise.resolve();
+    return new Promise(resolve => schedScore(resolve, ms));
+  }
+
+  function renderLegModalShowcase(sum, stateView, isFinalTransition = false) {
+    const modalEl = $('modalContent');
+    modalEl.classList.add('scoring-modal');
+
+    const rowsHtml = (sum.preLegHoldings || []).map(h => {
+      const pId = h.playerId;
+      const isFocused = stateView.focusPlayerId === pId;
+      const currScore = stateView.scoresByPlayer[pId] ?? h.startScore;
+      const bumpCls = stateView.bumpPlayerId === pId ? stateView.bumpClass : '';
+      const deltaObj = stateView.deltaPopByPlayer[pId];
+      const deltaHtml = deltaObj
+        ? `<span class="score-delta-pop ${deltaObj.cls}">${escapeHtml(deltaObj.text)}</span>`
+        : '';
+
+      const ticketCards = (h.legTickets || []).map((t, idx) => {
+        const cKey = `t_${pId}_${t.id || idx}`;
+        const isGlow = stateView.activeCardKey === cKey;
+        const stamp = stateView.stampsByKey[cKey];
+        return renderPredictorCardHtml({
+          key: cKey,
+          camel: t.camel,
+          value: t.value,
+          glow: isGlow ? stateView.activeGlow : '',
+          pillText: isGlow ? stateView.activePillText : '',
+          pillCls: isGlow ? stateView.activePillCls : '',
+          stampText: stamp ? stamp.text : '',
+          stampCls: stamp ? stamp.cls : ''
+        });
+      }).join('');
+
+      let pyrCard = '';
+      if (h.pyramidTickets > 0) {
+        const pyrKey = `pyr_${pId}`;
+        const isGlow = stateView.activeCardKey === pyrKey;
+        const stamp = stateView.stampsByKey[pyrKey];
+        pyrCard = renderPredictorCardHtml({
+          key: pyrKey,
+          camel: null,
+          extraCls: 'pyramid-held-card',
+          topLabel: `<span>🔺 PYR</span>`,
+          value: `+${h.pyramidTickets}`,
+          unitLabel: h.pyramidTickets === 1 ? 'Point' : 'Points',
+          glow: isGlow ? stateView.activeGlow : '',
+          pillText: isGlow ? stateView.activePillText : '',
+          pillCls: isGlow ? stateView.activePillCls : '',
+          stampText: stamp ? stamp.text : '',
+          stampCls: stamp ? stamp.cls : ''
+        });
+      }
+
+      let partnerCard = '';
+      const pStep = (sum.scoringSteps || []).find(s => s.kind === 'partner' && s.playerId === pId);
+      if (pStep) {
+        const partKey = `part_${pId}`;
+        const isGlow = stateView.activeCardKey === partKey;
+        const stamp = stateView.stampsByKey[partKey];
+        partnerCard = renderPredictorCardHtml({
+          key: partKey,
+          camel: null,
+          extraCls: 'partner-held-card',
+          topLabel: `<span>🤝 PART</span>`,
+          value: `+${pStep.rawDelta}`,
+          unitLabel: pStep.rawDelta === 1 ? 'Point' : 'Points',
+          glow: isGlow ? stateView.activeGlow : '',
+          pillText: isGlow ? stateView.activePillText : '',
+          pillCls: isGlow ? stateView.activePillCls : '',
+          stampText: stamp ? stamp.text : '',
+          stampCls: stamp ? stamp.cls : ''
+        });
+      }
+
+      const anyCards = ticketCards || pyrCard || partnerCard;
+      return `
+        <div class="scoring-p-row ${isFocused ? 'row-focus' : ''}">
+          <div class="scoring-p-head">
+            <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:6px;">
+              <span>${escapeHtml(h.avatar)}</span>
+              <span>${escapeHtml(h.name)}</span>
+            </div>
+            <div>
+              ${deltaHtml}
+              <span class="sb-money ${bumpCls}" style="font-size:14.5px;">${fmtPts(currScore)}</span>
+            </div>
+          </div>
+          <div class="held-cards-tray">
+            ${anyCards || `<span style="font-size:12px; color:var(--muted);">No round predictor cards held</span>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const doneFooter = stateView.finished && !isFinalTransition ? `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button class="btn btn-soft btn-sm" id="replayLegScoreBtn">🎬 Replay Calculation</button>
+        <button class="btn btn-primary" id="closeModalBtn">Continue to Round ${sum.legNumber + 1} ➔</button>
+      </div>
+    ` : '';
+
+    modalEl.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <h2 style="margin:0;">🏜️ Round ${sum.legNumber} Score Calculation</h2>
+        ${!stateView.finished ? `<button class="btn btn-soft btn-sm" id="skipScoringBtn">Skip ⏭</button>` : ''}
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <span class="mini-tag camel-${sum.firstCamel}" style="font-size:13px; padding:4px 10px;">🥇 1st: ${sum.firstCamel.toUpperCase()} (Face Value)</span>
+        <span class="mini-tag" style="font-size:13px; padding:4px 10px; background:#64748b; color:#fff;">🥈 2nd: ${sum.secondCamel.toUpperCase()} (+1 Point · Grey Glow)</span>
+      </div>
+      <div class="scoring-stage-banner">
+        <span>${escapeHtml(stateView.bannerText)}</span>
+      </div>
+      <div class="scoring-player-grid">${rowsHtml}</div>
+      ${doneFooter}
+    `;
+
+    $('modalBackdrop').classList.remove('hidden');
+
+    if ($('skipScoringBtn')) {
+      $('skipScoringBtn').onclick = () => {
+        scoringSkipRequested = true;
+        while (scoringTimers.length) clearTimeout(scoringTimers.pop());
+        if (isFinalTransition && state?.game?.finalSummary) {
+          clearScoringAnims();
+          renderGame();
+          openFinalSummaryStatic(state.game.finalSummary);
+        } else {
+          clearScoringAnims();
+          renderGame();
+          openLegSummaryStatic(sum);
+        }
+      };
+    }
+    if ($('closeModalBtn')) {
+      $('closeModalBtn').onclick = () => {
+        clearScoringAnims();
+        $('modalBackdrop').classList.add('hidden');
+        localTurnStartPerf = performance.now();
+        renderGame();
+        scheduleTurnTransitionBanner(true);
+      };
+    }
+    if ($('replayLegScoreBtn')) {
+      $('replayLegScoreBtn').onclick = () => runAnimatedLegScoring(sum);
+    }
+  }
+
+  async function executeLegScoringSteps(sum, isFinalTransition = false) {
+    const holdingsByPlayer = {};
+    const scoresByPlayer = {};
+    (sum.preLegHoldings || []).forEach(h => {
+      holdingsByPlayer[h.playerId] = h;
+      scoresByPlayer[h.playerId] = h.startScore;
+    });
+
+    const view = {
+      holdingsByPlayer,
+      scoresByPlayer,
+      activeCardKey: null,
+      activeGlow: '',
+      activePillText: '',
+      activePillCls: '',
+      stampsByKey: {},
+      focusPlayerId: null,
+      bumpPlayerId: null,
+      bumpClass: '',
+      deltaPopByPlayer: {},
+      bannerText: `Checking held predictor cards for Round ${sum.legNumber}...`,
+      finished: false
+    };
+
+    const syncAll = () => {
+      scoringScoreboardOverride = view;
+      renderScoreboard();
+      renderLegModalShowcase(sum, view, isFinalTransition);
+    };
+
+    syncAll();
+    await sleepScoring(650);
+    if (scoringSkipRequested || !scoringAnimActive) return;
+
+    const steps = sum.scoringSteps || [];
+    if (steps.length === 0) {
+      view.bannerText = 'No predictor cards or pyramid tickets held this round.';
+      syncAll();
+      await sleepScoring(950);
+    } else {
+      for (const step of steps) {
+        if (scoringSkipRequested || !scoringAnimActive) return;
+        const cardKey = step.kind === 'leg_ticket'
+          ? `t_${step.playerId}_${step.ticketId}`
+          : step.kind === 'pyramid'
+          ? `pyr_${step.playerId}`
+          : `part_${step.playerId}`;
+
+        const pillText = step.glow === 'gold'
+          ? (step.kind === 'leg_ticket' ? '🥇 1ST!' : step.kind === 'pyramid' ? '🔺 PYRAMID' : '🤝 PARTNER')
+          : step.glow === 'grey'
+          ? '🥈 2ND!'
+          : `✗ ${(step.placement || 'MISS').toUpperCase()}`;
+        const pillCls = step.glow === 'gold' ? 'pill-gold' : step.glow === 'grey' ? 'pill-grey' : 'pill-loss';
+
+        // 1. Glow card for 1 full second BEFORE adding points
+        view.focusPlayerId = step.playerId;
+        view.activeCardKey = cardKey;
+        view.activeGlow = step.glow;
+        view.activePillText = pillText;
+        view.activePillCls = pillCls;
+        view.bumpPlayerId = null;
+        view.deltaPopByPlayer = {};
+        view.bannerText = step.label;
+        sfx.cardGlow(step.glow);
+        syncAll();
+
+        await sleepScoring(1000);
+        if (scoringSkipRequested || !scoringAnimActive) return;
+
+        // 2. Add/subtract points and stamp card
+        const signStr = step.rawDelta >= 0 ? `+${step.rawDelta}` : `${step.rawDelta}`;
+        view.scoresByPlayer[step.playerId] = step.scoreAfter;
+        view.stampsByKey[cardKey] = {
+          text: signStr,
+          cls: step.glow === 'grey' ? 'stamp-grey' : step.rawDelta >= 0 ? 'stamp-pos' : 'stamp-neg'
+        };
+        view.bumpPlayerId = step.playerId;
+        view.bumpClass = step.glow === 'grey' ? 'score-bump-grey' : step.rawDelta >= 0 ? 'score-bump-pos' : 'score-bump-neg';
+        view.deltaPopByPlayer = {
+          [step.playerId]: {
+            text: `${signStr} ${Math.abs(step.rawDelta) === 1 ? 'Point' : 'Points'}`,
+            cls: step.glow === 'grey' ? 'grey' : step.rawDelta >= 0 ? 'pos' : 'neg'
+          }
+        };
+        sfx.scoreAdd(step.rawDelta);
+        syncAll();
+
+        await sleepScoring(480);
+        if (scoringSkipRequested || !scoringAnimActive) return;
+      }
+    }
+
+    view.activeCardKey = null;
+    view.bumpPlayerId = null;
+    view.deltaPopByPlayer = {};
+    view.focusPlayerId = null;
+    view.finished = true;
+    view.bannerText = isFinalTransition
+      ? `Round ${sum.legNumber} cards tallied! Moving to Overall Winner & Loser predictions...`
+      : `Round ${sum.legNumber} scoring complete!`;
+    syncAll();
+  }
+
+  async function runAnimatedLegScoring(sum) {
+    if (!sum || !sum.preLegHoldings) {
+      openLegSummaryStatic(sum);
+      return;
+    }
+    clearScoringAnims();
+    clearTurnBanner();
+    scoringAnimActive = true;
+    renderGame();
+
+    await executeLegScoringSteps(sum, false);
+    if (scoringSkipRequested) return;
+
+    scoringAnimActive = false;
+    scoringScoreboardOverride = null;
+    localTurnStartPerf = performance.now();
+    renderGame();
+  }
+
+  async function runAnimatedFinalScoring(fin) {
+    if (!fin) return;
+    clearScoringAnims();
+    clearTurnBanner();
+    scoringAnimActive = true;
+    renderGame();
+
+    // Part 1: Animate the final round's predictor cards & pyramid tickets first
+    if (fin.finalLegSummary && fin.finalLegSummary.preLegHoldings) {
+      await executeLegScoringSteps(fin.finalLegSummary, true);
+      if (scoringSkipRequested || !scoringAnimActive) return;
+      await sleepScoring(700);
+      if (scoringSkipRequested || !scoringAnimActive) return;
+    }
+
+    // Part 2: Animate Overall Winner & Overall Loser finish cards one-by-one (1s glow + add to score)
+    const scoresByPlayer = { ...(fin.preOverallScores || {}) };
+    const revealedSteps = new Set();
+    let activeStepId = null;
+    let activeGlow = '';
+    let bumpPlayerId = null;
+    let bumpClass = '';
+    let deltaPopByPlayer = {};
+    let focusPlayerId = null;
+    let bannerText = 'Revealing secret Overall Winner & Loser predictions...';
+
+    const overallSteps = fin.overallSteps || [];
+    const winSteps = overallSteps.filter(s => s.kind === 'overall_winner');
+    const loseSteps = overallSteps.filter(s => s.kind === 'overall_loser');
+
+    const renderOverallStage = () => {
+      scoringScoreboardOverride = {
+        holdingsByPlayer: null,
+        scoresByPlayer,
+        activeCardKey: null,
+        stampsByKey: {},
+        bumpPlayerId,
+        bumpClass,
+        deltaPopByPlayer
+      };
+      renderScoreboard();
+
+      const renderPileCards = (stepsArr, icon) => {
+        if (!stepsArr.length) {
+          return `<span style="font-size:12px; color:var(--muted);">No bets placed</span>`;
+        }
+        return stepsArr.map(st => {
+          const isRev = revealedSteps.has(st.id);
+          const isAct = activeStepId === st.id;
+          if (!isRev && !isAct) {
+            return renderPredictorCardHtml({
+              key: st.id,
+              camel: null,
+              extraCls: 'mystery-overall-card',
+              topLabel: `<span>${icon} #${st.betOrder}</span>`,
+              value: '?',
+              unitLabel: st.playerName.slice(0, 7)
+            });
+          }
+          const sign = st.delta >= 0 ? `+${st.delta}` : `${st.delta}`;
+          const stampDone = isRev && !isAct;
+          return renderPredictorCardHtml({
+            key: st.id,
+            camel: st.camel,
+            topLabel: `<span>#${st.betOrder} ${escapeHtml(st.playerName.slice(0, 6))}</span>`,
+            value: isAct ? st.camel.slice(0, 3).toUpperCase() : sign,
+            unitLabel: isAct ? (st.correct ? 'CORRECT!' : 'MISSED') : (Math.abs(st.delta) === 1 ? 'Point' : 'Points'),
+            glow: isAct ? activeGlow : '',
+            pillText: isAct ? (st.correct ? `🏆 +${st.delta}` : '✗ -1') : '',
+            pillCls: isAct ? (st.correct ? 'pill-gold' : 'pill-loss') : '',
+            stampText: stampDone ? sign : '',
+            stampCls: stampDone ? (st.correct ? 'stamp-pos' : 'stamp-neg') : ''
+          });
+        }).join('');
+      };
+
+      const playerRows = state.players.map(p => {
+        const sc = scoresByPlayer[p.id] ?? p.money;
+        const bCls = bumpPlayerId === p.id ? bumpClass : '';
+        const dObj = deltaPopByPlayer[p.id];
+        const dHtml = dObj ? `<span class="score-delta-pop ${dObj.cls}">${escapeHtml(dObj.text)}</span>` : '';
+        return `
+          <div class="scoring-p-row ${focusPlayerId === p.id ? 'row-focus' : ''}" style="padding:7px 12px;">
+            <div class="scoring-p-head">
+              <div style="font-weight:800; font-size:13.5px;">${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</div>
+              <div>${dHtml}<span class="sb-money ${bCls}">${fmtPts(sc)}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const modalEl = $('modalContent');
+      modalEl.classList.add('scoring-modal');
+      modalEl.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <h2 style="margin:0;">🏆 End-of-Game Overall Predictions</h2>
+          <button class="btn btn-soft btn-sm" id="skipFinalScoringBtn">Skip ⏭</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <span class="mini-tag camel-${fin.winnerCamel}" style="font-size:13px; padding:4px 10px;">🏆 Race Winner: ${fin.winnerCamel.toUpperCase()}</span>
+          <span class="mini-tag camel-${fin.loserCamel}" style="font-size:13px; padding:4px 10px;">🐢 Last Place: ${fin.loserCamel.toUpperCase()}</span>
+        </div>
+        <div class="scoring-stage-banner"><span>${escapeHtml(bannerText)}</span></div>
+        <div class="overall-pile-box">
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">🏆 OVERALL WINNER CARDS</div>
+          <div class="held-cards-tray">${renderPileCards(winSteps, '🏆')}</div>
+        </div>
+        <div class="overall-pile-box">
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">🐢 OVERALL LOSER CARDS</div>
+          <div class="held-cards-tray">${renderPileCards(loseSteps, '🐢')}</div>
+        </div>
+        <div class="scoring-player-grid">${playerRows}</div>
+      `;
+      $('modalBackdrop').classList.remove('hidden');
+
+      if ($('skipFinalScoringBtn')) {
+        $('skipFinalScoringBtn').onclick = () => {
+          scoringSkipRequested = true;
+          clearScoringAnims();
+          renderGame();
+          openFinalSummaryStatic(fin);
+        };
+      }
+    };
+
+    if (overallSteps.length > 0) {
+      renderOverallStage();
+      await sleepScoring(700);
+
+      for (const st of overallSteps) {
+        if (scoringSkipRequested || !scoringAnimActive) return;
+        activeStepId = st.id;
+        activeGlow = st.glow;
+        focusPlayerId = st.playerId;
+        bumpPlayerId = null;
+        deltaPopByPlayer = {};
+        bannerText = st.label;
+        sfx.cardGlow(st.glow);
+        renderOverallStage();
+
+        // Glow for 1 full second
+        await sleepScoring(1000);
+        if (scoringSkipRequested || !scoringAnimActive) return;
+
+        revealedSteps.add(st.id);
+        activeStepId = null;
+        scoresByPlayer[st.playerId] = st.scoreAfter;
+        const sign = st.delta >= 0 ? `+${st.delta}` : `${st.delta}`;
+        bumpPlayerId = st.playerId;
+        bumpClass = st.delta >= 0 ? 'score-bump-pos' : 'score-bump-neg';
+        deltaPopByPlayer = {
+          [st.playerId]: {
+            text: `${sign} ${Math.abs(st.delta) === 1 ? 'Point' : 'Points'}`,
+            cls: st.delta >= 0 ? 'pos' : 'neg'
+          }
+        };
+        sfx.scoreAdd(st.delta);
+        renderOverallStage();
+
+        await sleepScoring(520);
+        if (scoringSkipRequested || !scoringAnimActive) return;
+      }
+    }
+
+    await sleepScoring(550);
+    if (scoringSkipRequested) return;
+    clearScoringAnims();
+    renderGame();
+    openFinalSummaryStatic(fin);
+  }
+
+  function openLegSummaryStatic(sum) {
+    if (!sum) return;
     const rows = sum.breakdown.map(b => `
       <tr>
         <td>${escapeHtml(b.avatar)} <strong>${escapeHtml(b.name)}</strong></td>
-        <td class="${b.delta > 0 ? 'gain' : b.delta < 0 ? 'loss' : ''}">${b.delta >= 0 ? '+' : ''}${b.delta} EP</td>
-        <td><strong>${b.newMoney} EP</strong></td>
+        <td class="${b.delta > 0 ? 'gain' : b.delta < 0 ? 'loss' : ''}">${b.delta >= 0 ? '+' : ''}${fmtPts(b.delta)}</td>
+        <td><strong>${fmtPts(b.newMoney)}</strong></td>
         <td style="font-size:12px; color:var(--muted);">${b.notes.length ? escapeHtml(b.notes.join(', ')) : '—'}</td>
       </tr>
     `).join('');
 
-    $('modalContent').innerHTML = `
-      <h2>🏜️ Leg ${sum.legNumber} Scoring Complete!</h2>
+    const modalEl = $('modalContent');
+    modalEl.classList.add('scoring-modal');
+    modalEl.innerHTML = `
+      <h2>🏜️ Round ${sum.legNumber} Scoring Complete!</h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
         <span class="mini-tag camel-${sum.firstCamel}" style="font-size:13px; padding:4px 10px;">🥇 1st: ${sum.firstCamel.toUpperCase()}</span>
-        <span class="mini-tag camel-${sum.secondCamel}" style="font-size:13px; padding:4px 10px;">🥈 2nd: ${sum.secondCamel.toUpperCase()}</span>
+        <span class="mini-tag" style="font-size:13px; padding:4px 10px; background:#64748b; color:#fff;">🥈 2nd: ${sum.secondCamel.toUpperCase()}</span>
       </div>
       <table class="summary-table">
         <thead><tr><th>Player</th><th>Change</th><th>Total</th><th>Breakdown</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <div style="text-align:right;">
-        <button class="btn btn-primary" id="closeModalBtn">Continue to Leg ${sum.legNumber + 1}</button>
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        ${sum.preLegHoldings ? `<button class="btn btn-soft btn-sm" id="replayStaticLegBtn">🎬 Replay Card Calculation</button>` : '<span></span>'}
+        <button class="btn btn-primary" id="closeModalBtn">Continue</button>
       </div>
     `;
     $('modalBackdrop').classList.remove('hidden');
+    if ($('replayStaticLegBtn')) {
+      $('replayStaticLegBtn').onclick = () => runAnimatedLegScoring(sum);
+    }
     $('closeModalBtn').onclick = () => {
       $('modalBackdrop').classList.add('hidden');
       scheduleTurnTransitionBanner(true);
     };
   }
 
-  function openFinalSummaryModal(fin) {
+  function openFinalSummaryStatic(fin) {
+    if (!fin) return;
     const isHost = state.you && state.you.isHost;
-    const podiumRows = fin.standings.map(s => `
-      <tr>
-        <td><strong>#${s.rank}</strong></td>
-        <td>${escapeHtml(s.avatar)} <strong>${escapeHtml(s.name)}</strong> ${s.isBot ? `(${s.difficulty})` : ''}</td>
-        <td><strong style="color:#8f5600; font-size:15px;">${s.money} EP</strong></td>
-      </tr>
-    `).join('');
+    const podiumRows = fin.standings.map(s => {
+      const pObj = state.players.find(x => x.id === s.playerId);
+      const cumTime = pObj ? formatMMSS(pObj.cumulativeTurnMs || 0) : '00:00';
+      return `
+        <tr>
+          <td><strong>#${s.rank}</strong></td>
+          <td>${escapeHtml(s.avatar)} <strong>${escapeHtml(s.name)}</strong> ${s.isBot ? `(${s.difficulty})` : ''} <span class="player-cum-timer">⏱ ${cumTime}</span></td>
+          <td><strong style="color:#8f5600; font-size:15px;">${fmtPts(s.money)}</strong></td>
+        </tr>
+      `;
+    }).join('');
 
     const renderBetPile = (title, list) => {
       if (!list.length) return `<p style="font-size:12.5px; color:var(--muted);"><strong>${title}:</strong> No bets placed.</p>`;
@@ -2384,7 +3516,7 @@
             ${list.map((b, i) => `
               <div style="font-size:12.5px; display:flex; align-items:center; justify-content:space-between; background:#faf1e1; padding:5px 8px; border-radius:7px;">
                 <span>#${i + 1} <strong>${escapeHtml(b.playerName)}</strong> → <span class="mini-tag camel-${b.camel}">${b.camel.toUpperCase()}</span></span>
-                <span class="${b.correct ? 'gain' : 'loss'}">${b.delta >= 0 ? '+' : ''}${b.delta} EP</span>
+                <span class="${b.correct ? 'gain' : 'loss'}">${b.delta >= 0 ? '+' : ''}${fmtPts(b.delta)}</span>
               </div>
             `).join('')}
           </div>
@@ -2392,32 +3524,44 @@
       `;
     };
 
-    $('modalContent').innerHTML = `
+    const modalEl = $('modalContent');
+    modalEl.classList.add('scoring-modal');
+    modalEl.innerHTML = `
       <h2>🏆 Final Race Results!</h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
         <span class="mini-tag camel-${fin.winnerCamel}" style="font-size:13px; padding:4px 10px;">🏆 Overall Winner: ${fin.winnerCamel.toUpperCase()}</span>
         <span class="mini-tag camel-${fin.loserCamel}" style="font-size:13px; padding:4px 10px;">🐢 Overall Loser: ${fin.loserCamel.toUpperCase()}</span>
       </div>
       <table class="summary-table">
-        <thead><tr><th>Rank</th><th>Player</th><th>Final EP</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Player</th><th>Final Score</th></tr></thead>
         <tbody>${podiumRows}</tbody>
       </table>
       ${renderBetPile('🏆 Overall Winner Bets', fin.winnerResults)}
       ${renderBetPile('🐢 Overall Loser Bets', fin.loserResults)}
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-        <button class="btn btn-soft" id="closeFinalModalBtn">Inspect Board</button>
-        ${isHost ? `<button class="btn btn-oasis" id="rematchBtn">🔄 Play Again</button>` : ''}
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-soft btn-sm" id="replayFinalCalcBtn">🎬 Replay Score Breakdown</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-soft" id="closeFinalModalBtn">Inspect Board</button>
+          ${isHost ? `<button class="btn btn-oasis" id="rematchBtn">🔄 Play Again</button>` : ''}
+        </div>
       </div>
     `;
     $('modalBackdrop').classList.remove('hidden');
+    if ($('replayFinalCalcBtn')) {
+      $('replayFinalCalcBtn').onclick = () => runAnimatedFinalScoring(fin);
+    }
     $('closeFinalModalBtn').onclick = () => $('modalBackdrop').classList.add('hidden');
     if (isHost && $('rematchBtn')) {
       $('rematchBtn').onclick = () => {
+        clearScoringAnims();
         $('modalBackdrop').classList.add('hidden');
         finalModalShown = false;
         lastSeenLegSummary = 0;
+        lastSeenLegSummaryId = null;
         lastSeenRollId = null;
         lastAnnouncedTurnKey = null;
+        animatedDiceLeg = 0;
+        animatedDiceCount = 0;
         pendingLegModal = null;
         pendingFinalModal = null;
         sendAction({ type: 'rematch' });
@@ -2428,6 +3572,16 @@
   // =========================================================================
   // EVENT WIRING & INITIALIZATION
   // =========================================================================
+  function syncSoundBtnLabel() {
+    const btn = $('soundToggleBtn');
+    if (btn) btn.textContent = sfx.isMuted() ? '🔇 Muted' : '🔊 Sound';
+  }
+  syncSoundBtnLabel();
+  $('soundToggleBtn').onclick = () => {
+    sfx.toggleMute();
+    syncSoundBtnLabel();
+  };
+
   renderAvatarPicker('createAvatars', createAvatar, a => createAvatar = a);
   renderAvatarPicker('joinAvatars', joinAvatar, a => joinAvatar = a);
 
@@ -2475,10 +3629,12 @@
   });
 
   $('modalBackdrop').onclick = e => {
-    if (e.target === $('modalBackdrop')) $('modalBackdrop').classList.add('hidden');
+    if (e.target === $('modalBackdrop') && !scoringAnimActive) {
+      $('modalBackdrop').classList.add('hidden');
+    }
   };
 
-  // Detect ?room=CODE in URL on page load (trycloudflare.com/?room=...)
+  // Detect ?room=CODE in URL on page load
   (async function checkUrlRoom() {
     const params = new URLSearchParams(window.location.search);
     const urlRoom = (params.get('room') || '').trim().toUpperCase();
@@ -2501,8 +3657,8 @@
       const info = await api(`/api/rooms/${encodeURIComponent(urlRoom)}/info`);
       const b = $('inviteBanner');
       b.innerHTML = info.phase === 'lobby'
-        ? `🐪 Invited to <strong>${escapeHtml(info.hostName)}'s Room (${escapeHtml(info.roomId)})</strong> · ${info.playerCount}/${info.maxPlayers} players seated. Enter your name under <strong>Join a Room</strong>!`
-        : `🐪 Room <strong>${escapeHtml(info.roomId)}</strong> is currently in progress (${info.playerCount} players). Enter your name to watch live!`;
+        ? `🐫 Invited to <strong>${escapeHtml(info.hostName)}'s Room (${escapeHtml(info.roomId)})</strong> · ${info.playerCount}/${info.maxPlayers} players seated. Enter your name under <strong>Join a Room</strong>!`
+        : `🐫 Room <strong>${escapeHtml(info.roomId)}</strong> is currently in progress (${info.playerCount} players). Enter your name to watch live!`;
       b.classList.remove('hidden');
       $('joinName').focus();
     } catch {
