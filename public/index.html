@@ -2233,10 +2233,10 @@
   function finishRollSequence() {
     clearAllSequenceAnims();
     localTurnStartPerf = performance.now();
-    renderGame();
     if (pendingFinalModal || pendingLegModal) {
       flushDeferredModals();
     } else {
+      renderGame();
       scheduleTurnTransitionBanner(true);
     }
   }
@@ -2248,6 +2248,32 @@
 
     animatedDiceLeg = roll.legNumber;
     animatedDiceCount = (roll.preRolledDice || []).length;
+
+    // If this roll ends the round/race, freeze the background scoreboard on PRE-SCORING scores & cards
+    // so final round totals are never spoiled before the step-by-step tally finishes!
+    if (roll.wasLegEnd && state && state.game) {
+      const preLegSum = state.game.lastLegSummary || (state.game.finalSummary && state.game.finalSummary.finalLegSummary);
+      if (preLegSum && preLegSum.preLegHoldings) {
+        const holdingsByPlayer = {};
+        const scoresByPlayer = {};
+        preLegSum.preLegHoldings.forEach(h => {
+          holdingsByPlayer[h.playerId] = h;
+          scoresByPlayer[h.playerId] = h.startScore;
+        });
+        scoringScoreboardOverride = {
+          holdingsByPlayer,
+          scoresByPlayer,
+          activeCardKey: null,
+          activeGlow: '',
+          activePillText: '',
+          activePillCls: '',
+          stampsByKey: {},
+          bumpPlayerId: null,
+          bumpClass: '',
+          deltaPopByPlayer: {}
+        };
+      }
+    }
 
     // Freeze board on PRE-ROLL state while the die rolls
     displayOverride = {
@@ -3211,7 +3237,7 @@
     const g = state.game;
     const legBtnWrap = $('legScoreBtnWrap');
     if (g.lastLegSummary) {
-      legBtnWrap.innerHTML = `<button class="btn btn-soft btn-sm" id="viewLastLegBtn" style="padding:3px 8px; font-size:11px;">Last Round #${g.lastLegSummary.legNumber}</button>`;
+      legBtnWrap.innerHTML = `<button class="btn btn-soft btn-sm" id="viewLastLegBtn" style="padding:3px 8px; font-size:11px;">Last Round ${g.lastLegSummary.legNumber}</button>`;
       $('viewLastLegBtn').onclick = () => openLegSummaryStatic(g.lastLegSummary);
     } else {
       legBtnWrap.innerHTML = '';
@@ -3395,7 +3421,7 @@
         });
       }
 
-      const anyCards = ticketCards || pyrCard || partnerCard;
+      const allCards = `${ticketCards}${pyrCard}${partnerCard}`;
       return `
         <div class="scoring-p-row ${isFocused ? 'row-focus' : ''}">
           <div class="scoring-p-head">
@@ -3409,7 +3435,7 @@
             </div>
           </div>
           <div class="held-cards-tray">
-            ${anyCards || `<span style="font-size:12px; color:var(--muted);">No round predictor cards held</span>`}
+            ${allCards || `<span style="font-size:12px; color:var(--muted);">No round predictor cards held</span>`}
           </div>
         </div>
       `;
@@ -3573,6 +3599,27 @@
     syncAll();
   }
 
+  function makePreLegOverride(preLegHoldings) {
+    const holdingsByPlayer = {};
+    const scoresByPlayer = {};
+    (preLegHoldings || []).forEach(h => {
+      holdingsByPlayer[h.playerId] = h;
+      scoresByPlayer[h.playerId] = h.startScore;
+    });
+    return {
+      holdingsByPlayer,
+      scoresByPlayer,
+      activeCardKey: null,
+      activeGlow: '',
+      activePillText: '',
+      activePillCls: '',
+      stampsByKey: {},
+      bumpPlayerId: null,
+      bumpClass: '',
+      deltaPopByPlayer: {}
+    };
+  }
+
   async function runAnimatedLegScoring(sum) {
     if (!sum || !sum.preLegHoldings) {
       openLegSummaryStatic(sum);
@@ -3581,6 +3628,7 @@
     clearScoringAnims();
     clearTurnBanner();
     scoringAnimActive = true;
+    scoringScoreboardOverride = makePreLegOverride(sum.preLegHoldings);
     renderGame();
 
     await executeLegScoringSteps(sum, false);
@@ -3597,6 +3645,19 @@
     clearScoringAnims();
     clearTurnBanner();
     scoringAnimActive = true;
+    if (fin.finalLegSummary && fin.finalLegSummary.preLegHoldings) {
+      scoringScoreboardOverride = makePreLegOverride(fin.finalLegSummary.preLegHoldings);
+    } else if (fin.preOverallScores) {
+      scoringScoreboardOverride = {
+        holdingsByPlayer: null,
+        scoresByPlayer: { ...fin.preOverallScores },
+        activeCardKey: null,
+        stampsByKey: {},
+        bumpPlayerId: null,
+        bumpClass: '',
+        deltaPopByPlayer: {}
+      };
+    }
     renderGame();
 
     // Part 1: Animate the final round's predictor cards & pyramid tickets first
