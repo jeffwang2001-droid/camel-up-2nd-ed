@@ -908,9 +908,9 @@ function performGameAction(room, playerId, action, thinkingNote = null) {
       addLog(room, eventMsg, 'roll', thinkingNote);
       g.lastEvent = eventMsg;
 
-      // Pace the next bot turn so players watch the full dice roll + slow hop-by-hop camel animation + 0.5s turn transition
+      // Pace the next bot turn so players watch the decelerating dice roll + slow hop-by-hop camel animation + 0.5s turn transition
       const hopsMs = (res.stepPath.length || steps) * 720 + (res.triggeredTile ? 1050 : 0);
-      const rollVisualMs = 2850 + hopsMs;
+      const rollVisualMs = 3650 + hopsMs;
 
       if (res.finished) {
         accruePlayerTurnTime(g, currentPlayer, 0);

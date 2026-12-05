@@ -439,66 +439,138 @@
   .courtyard {
     grid-column: 2 / 5;
     grid-row: 2 / 5;
-    background: radial-gradient(circle at center, rgba(255, 248, 225, 0.96), rgba(242, 217, 167, 0.94));
-    border: 2px solid #c99d57;
-    border-radius: 14px;
-    padding: 12px;
+    background: radial-gradient(circle at 50% 42%, #fffdf6 0%, #f5e1b6 62%, #ebd09b 100%);
+    border: 2.5px solid #c29147;
+    border-radius: 16px;
+    padding: 14px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 250, 235, 0.72),
+      inset 0 3px 14px rgba(138, 92, 24, 0.14);
   }
-  .court-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .leg-badge { font-weight: 900; font-size: 15px; color: #5c370c; }
-  .rankings-strip { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .rank-dot { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; color: #fff; }
-  .rank-dot.camel-yellow { color: #2c1e12; }
+  .court-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(185, 147, 87, 0.36);
+  }
+  .leg-badge {
+    font-weight: 900;
+    font-size: 16px;
+    color: #5c370c;
+    background: rgba(255, 244, 214, 0.85);
+    border: 1.5px solid rgba(194, 145, 71, 0.45);
+    padding: 4px 11px;
+    border-radius: 999px;
+  }
+  .rankings-strip {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .rank-camel-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 40px;
+  }
+  .rank-camel-svg {
+    width: 44px;
+    height: 21px;
+    display: block;
+    filter: drop-shadow(0 2px 2px rgba(34, 18, 4, 0.28));
+    transition: transform 0.2s ease;
+  }
+  .rank-camel-slot.is-leader .rank-camel-svg {
+    transform: scale(1.08);
+    filter: drop-shadow(0 3px 4px rgba(34, 18, 4, 0.34));
+  }
+  .winning-pointer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1px;
+    color: #8f4f00;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    line-height: 1.05;
+  }
+  .winning-pointer svg {
+    display: block;
+    margin-bottom: 1px;
+  }
 
-  .pyramid-center { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .pyramid-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(186, 138, 68, 0.14), rgba(146, 98, 34, 0.08));
+    border: 1.5px solid rgba(185, 138, 68, 0.38);
+    border-radius: 16px;
+    padding: 16px 14px;
+    box-shadow: inset 0 2px 8px rgba(92, 55, 12, 0.08);
+  }
   .pyramid-btn {
-    background: linear-gradient(145deg, #eab02a, #b67005);
+    background: linear-gradient(145deg, #f0b429, #b46904);
     color: #fff;
     border: 2px solid #fff3c4;
     border-radius: 14px;
-    padding: 12px 22px;
-    font-size: 15px;
+    padding: 13px 26px;
+    font-size: 16px;
     font-weight: 900;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(154, 93, 4, 0.32);
+    box-shadow: 0 6px 18px rgba(154, 93, 4, 0.34);
     transition: transform 0.1s ease, filter 0.15s ease;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
   }
   .pyramid-btn:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.06); }
   .pyramid-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
   /* =========================================================================
-     PHYSICAL MINI DICE IN COURTYARD TENTS
+     BIGGER PHYSICAL DICE IN COURTYARD TRAY
      ========================================================================= */
-  .dice-tents { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .dice-tents {
+    display: flex;
+    justify-content: center;
+    gap: 11px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
   .die-tent {
-    width: 48px;
-    height: 48px;
-    border-radius: 11px;
-    border: 1.5px dashed #b99357;
-    background: rgba(255, 255, 255, 0.55);
+    width: clamp(56px, 6.2vw, 72px);
+    height: clamp(56px, 6.2vw, 72px);
+    border-radius: 15px;
+    border: 2px dashed #b68d4c;
+    background: rgba(255, 252, 244, 0.72);
     display: grid;
     place-items: center;
     font-weight: 900;
-    font-size: 16px;
+    font-size: 22px;
     color: #9b7a4b;
     position: relative;
+    box-shadow: inset 0 2px 5px rgba(92, 55, 12, 0.08);
   }
   .die-tent.physical-die {
     border-style: solid;
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.42);
-    padding: 7px;
+    border-width: 2.5px;
+    border-color: rgba(255, 255, 255, 0.48);
+    padding: 10px;
     box-shadow:
-      0 5px 10px rgba(44, 30, 18, 0.34),
-      inset 0 2px 4px rgba(255, 255, 255, 0.42),
-      inset 0 -4px 6px rgba(0, 0, 0, 0.28);
+      0 7px 14px rgba(44, 30, 18, 0.36),
+      inset 0 2px 5px rgba(255, 255, 255, 0.46),
+      inset 0 -5px 8px rgba(0, 0, 0, 0.28);
   }
   .die-tent.physical-die.die-pop-once {
     animation: miniDiePop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
@@ -510,9 +582,9 @@
   .die-tent.physical-die::after {
     content: "";
     position: absolute;
-    inset: 3px;
-    border-radius: 8px;
-    background: linear-gradient(145deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0) 52%);
+    inset: 4px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 52%);
     pointer-events: none;
   }
   .die-tent.physical-die.die-face-blue       { background: linear-gradient(145deg, #3b82f6, #1d4ed8); border-color: #93c5fd; }
@@ -534,8 +606,8 @@
     z-index: 1;
   }
   .mini-pip {
-    width: 8px;
-    height: 8px;
+    width: clamp(10.5px, 1.15vw, 13.5px);
+    height: clamp(10.5px, 1.15vw, 13.5px);
     border-radius: 50%;
     background: #ffffff;
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
@@ -714,14 +786,24 @@
   }
 
   .roll-big-die {
-    width: 148px; height: 148px; border-radius: 28px; padding: 20px;
+    width: 160px; height: 160px; border-radius: 30px; padding: 22px;
     position: relative; display: grid; place-items: center;
     box-shadow:
       0 22px 46px rgba(0, 0, 0, 0.48),
-      inset 0 5px 10px rgba(255, 255, 255, 0.38),
-      inset 0 -8px 14px rgba(0, 0, 0, 0.28);
-    border: 3px solid rgba(255, 255, 255, 0.32);
+      inset 0 5px 10px rgba(255, 255, 255, 0.42),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.3);
+    border: 3px solid rgba(255, 255, 255, 0.36);
     transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .roll-die-shadow {
+    width: 132px;
+    height: 22px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(20, 10, 2, 0.52) 0%, rgba(20, 10, 2, 0) 72%);
+    pointer-events: none;
+    will-change: transform, opacity;
   }
   .roll-big-die::after {
     content: ""; position: absolute; inset: 6px; border-radius: 22px;
@@ -872,12 +954,14 @@
     .board-grid { grid-template-rows: repeat(5, minmax(92px, auto)); gap: 4px; }
     .space { min-height: 92px; padding: 3px 4px; }
     .camel-meeple { width: 62px; height: 28px; margin-top: -9px; }
-    .die-tent { width: 38px; height: 38px; }
-    .mini-pip { width: 6px; height: 6px; }
+    .die-tent { width: 46px; height: 46px; border-radius: 11px; padding: 7px; }
+    .mini-pip { width: 8.5px; height: 8.5px; }
+    .rank-camel-svg { width: 34px; height: 17px; }
+    .rank-camel-slot { min-width: 30px; }
     .roll-top-banner { top: 58px; padding: 11px 18px; }
-    .roll-big-die { width: 120px; height: 120px; padding: 16px; border-radius: 22px; }
+    .roll-big-die { width: 128px; height: 128px; padding: 17px; border-radius: 24px; }
     .die-pip { width: 20px; height: 20px; }
-    .roll-burst-ring { width: 126px; height: 126px; border-radius: 26px; }
+    .roll-burst-ring { width: 134px; height: 134px; border-radius: 28px; }
   }
 
   /* =========================================================================
@@ -1336,6 +1420,7 @@
     <div id="rollBigDie" class="roll-big-die">
       <div id="rollDiePips" class="roll-die-pips"></div>
     </div>
+    <div id="rollDieShadow" class="roll-die-shadow"></div>
     <div id="rollDieCaption" class="roll-die-caption"></div>
   </div>
 </div>
@@ -1431,6 +1516,26 @@
       osc.stop(startTime + duration + 0.01);
     }
 
+    function plasticWoodHit(c, t, energy = 1.0, pitchJitter = 1.0) {
+      const e = Math.max(0.12, Math.min(1.0, energy));
+      // 1. Sharp hard-acrylic/plastic corner click transient
+      noiseBurst(c, t, 0.008 + e * 0.006, 3550 * pitchJitter, 2.4, 0.28 * e);
+      tone(c, t, 0.016, 2320 * pitchJitter, 1850 * pitchJitter, 'sine', 0.13 * e);
+      // 2. Hollow wooden tabletop modal knock (two wood body resonances)
+      noiseBurst(c, t, 0.024, 1120 * pitchJitter, 3.6, 0.16 * e);
+      tone(c, t, 0.042, 465 * pitchJitter, 360 * pitchJitter, 'triangle', 0.17 * e);
+      tone(c, t, 0.055, 205 * pitchJitter, 148 * pitchJitter, 'sine', 0.22 * e);
+    }
+
+    function hoofStrike(c, t, cupFreq, secFreq, thudFreq, gainScale = 1.0) {
+      // Hollow hoof-cup cavity resonance ("clip" higher, "clop" deeper)
+      noiseBurst(c, t, 0.036, cupFreq, 6.8, 0.34 * gainScale);
+      noiseBurst(c, t, 0.022, secFreq, 5.0, 0.16 * gainScale);
+      // Crisp hoof edge tap + packed ground thud
+      noiseBurst(c, t, 0.009, 2500, 2.2, 0.11 * gainScale);
+      tone(c, t, 0.042, thudFreq, thudFreq * 0.54, 'sine', 0.22 * gainScale);
+    }
+
     return {
       isMuted: () => muted,
       toggleMute() {
@@ -1439,43 +1544,59 @@
         if (!muted) ensureCtx();
         return muted;
       },
-      diceTick(idx = 0) {
+      diceBounce(energy = 1.0, idx = 0) {
         const c = ensureCtx();
         if (!c) return;
         const t = c.currentTime;
-        const pitch = 580 + ((idx * 67) % 280) + (Math.random() * 60 - 30);
-        noiseBurst(c, t, 0.045, 1400 + (idx % 3) * 250, 3.2, 0.16);
-        tone(c, t, 0.045, pitch, pitch * 0.72, 'triangle', 0.14);
+        const jitter = 0.92 + ((idx * 37) % 19) * 0.009 + (Math.random() * 0.04 - 0.02);
+        plasticWoodHit(c, t, energy, jitter);
       },
-      diceLand() {
+      diceSettle() {
         const c = ensureCtx();
         if (!c) return;
         const t = c.currentTime;
-        tone(c, t, 0.12, 165, 58, 'sine', 0.28);
-        noiseBurst(c, t, 0.06, 950, 2.4, 0.22);
-        tone(c, t + 0.045, 0.065, 760, 520, 'triangle', 0.16);
+        // Final flat settle: crisp primary wood-plastic contact + tiny micro-rocking tick
+        plasticWoodHit(c, t, 0.62, 0.96);
+        plasticWoodHit(c, t + 0.048, 0.26, 1.08);
       },
-      camelLift() {
+      horseClip(stepIdx = 0) {
         const c = ensureCtx();
         if (!c) return;
-        const t = c.currentTime;
-        tone(c, t, 0.09, 260, 420, 'sine', 0.13);
+        const j = 0.97 + ((stepIdx * 13) % 7) * 0.01;
+        hoofStrike(c, c.currentTime, 910 * j, 1680 * j, 175 * j, 0.92);
       },
-      camelHopStart(stepIdx = 0, isCrazy = false) {
+      horseClop(stepIdx = 0) {
         const c = ensureCtx();
         if (!c) return;
-        const t = c.currentTime;
-        const base = isCrazy ? 320 - stepIdx * 24 : 300 + stepIdx * 45;
-        tone(c, t, 0.14, base, base * (isCrazy ? 0.82 : 1.32), 'sine', 0.12);
+        const j = 0.97 + ((stepIdx * 17) % 7) * 0.01;
+        hoofStrike(c, c.currentTime, 635 * j, 1220 * j, 132 * j, 1.05);
       },
-      camelHopLand(stepIdx = 0) {
+      turnBell() {
         const c = ensureCtx();
         if (!c) return;
         const t = c.currentTime;
-        const woodPitch = 420 + stepIdx * 40;
-        tone(c, t, 0.085, 135, 62, 'sine', 0.22);
-        tone(c, t, 0.055, woodPitch, woodPitch * 0.68, 'triangle', 0.16);
-        noiseBurst(c, t, 0.038, 820, 3.0, 0.11);
+        // Crisp metallic striker click
+        noiseBurst(c, t, 0.008, 4200, 3.0, 0.14);
+        // Resonant brass service bell partials (C6 fundamental + metallic overtones)
+        const partials = [
+          { f: 1046.5, dur: 1.25, g: 0.20 },
+          { f: 2093.0, dur: 0.85, g: 0.11 },
+          { f: 2511.6, dur: 0.52, g: 0.07 },
+          { f: 3348.8, dur: 0.34, g: 0.045 }
+        ];
+        partials.forEach(p => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(p.g, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + p.dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(t);
+          osc.stop(t + p.dur + 0.02);
+        });
       },
       tileTrigger(isCheer) {
         const c = ensureCtx();
@@ -1573,6 +1694,7 @@
   // Animation, Scoring & Turn Transition State
   let lastSeenRollId = null;
   let lastAnnouncedTurnKey = null;
+  let lastBellTurnKey = null;
   let hasInitialGameState = false;
   let sequenceActive = false;       // true during dice roll + slow camel movement
   let scoringAnimActive = false;    // true during step-by-step score calculation
@@ -1627,43 +1749,52 @@
     </svg>`;
   }
 
-  // 3D Two-Hump Wooden Camel Meeple SVG
+  const CAMEL_BODY_PATH = 'M14 41 L14 29 C14 22 19 18 25 18 L27 18 C30 9 34 4 38.5 4 C43 4 46.5 10 49.5 16 Q50.8 18 52 16 C55 10 58 4 62.5 4 C67 4 71 9 73.5 17 L77 17 L80 10 C82 5 86 3 91 4 L96 6 C98 7 98 11 95 12 L88 13 L84 24 L84 41 L73 41 L73 32 C65 34 38 34 30 32 L30 41 Z';
+  const CAMEL_HIGHLIGHT_PATH = 'M28 17 C31 10 34.5 6.2 38.5 6.2 C42.2 6.2 45.5 10.5 48.2 15.5 M53.2 15.5 C55.8 10.5 58.8 6.2 62.5 6.2 C66.2 6.2 69.5 10 72 16.5';
+
+  // 3D Two-Hump Wooden Camel Meeple SVG (clean graphic, zero text on camel)
   function renderCamelMeeple(color, stackIdx, stackLen, isLifting = false) {
     const st = MEEPLE_STYLE[color] || MEEPLE_STYLE.blue;
     const isCrazy = CRAZY_CAMELS.includes(color);
-    const isTop = stackIdx === stackLen - 1;
     const staggerX = (stackIdx % 2 === 0 ? -1 : 1) * Math.min(stackIdx * 1.5, 4);
     const flipTransform = isCrazy ? 'translate(100,0) scale(-1,1)' : '';
-
-    const crown = (stackLen >= 2 && isTop)
-      ? `<span class="top-crown-badge">▲ TOP</span>`
-      : '';
-
-    // Two distinct Bactrian humps (rear hump peaking at x=38, valley at x=50, front hump peaking at x=62)
-    const bodyPath = 'M14 41 L14 29 C14 22 19 18 25 18 L27 18 C30 9 34 4 38.5 4 C43 4 46.5 10 49.5 16 Q50.8 18 52 16 C55 10 58 4 62.5 4 C67 4 71 9 73.5 17 L77 17 L80 10 C82 5 86 3 91 4 L96 6 C98 7 98 11 95 12 L88 13 L84 24 L84 41 L73 41 L73 32 C65 34 38 34 30 32 L30 41 Z';
 
     return `
       <div class="camel-meeple ${isLifting ? 'lifting-unit' : ''}"
            data-camel="${color}"
            style="z-index:${stackIdx + 2}; transform: translateX(${staggerX}px);">
-        ${crown}
-        <svg viewBox="0 0 100 45" aria-label="${color} two-hump camel">
+        <svg viewBox="0 0 100 45" aria-label="${color} camel">
           <g transform="${flipTransform}">
-            <!-- Back bevel for 3D wooden thickness -->
-            <path d="${bodyPath}" fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.88"/>
-            <!-- Main wooden body silhouette with TWO humps & straddling legs -->
-            <path d="${bodyPath}" fill="${st.main}" stroke="${st.stroke}" stroke-width="2" stroke-linejoin="round"/>
-            <!-- Top highlight along both humps -->
-            <path d="M28 17 C31 10 34.5 6.2 38.5 6.2 C42.2 6.2 45.5 10.5 48.2 15.5 M53.2 15.5 C55.8 10.5 58.8 6.2 62.5 6.2 C66.2 6.2 69.5 10 72 16.5"
-                  fill="none" stroke="${st.light}" stroke-width="2.4" stroke-linecap="round" opacity="0.76"/>
-            <!-- Eye -->
+            <path d="${CAMEL_BODY_PATH}" fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.88"/>
+            <path d="${CAMEL_BODY_PATH}" fill="${st.main}" stroke="${st.stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <path d="${CAMEL_HIGHLIGHT_PATH}" fill="none" stroke="${st.light}" stroke-width="2.4" stroke-linecap="round" opacity="0.76"/>
             <circle cx="87.5" cy="8.8" r="1.7" fill="${st.text}" opacity="0.92"/>
           </g>
-          <!-- Upright readable label -->
-          <text x="${isCrazy ? 49 : 50}" y="28" text-anchor="middle"
-                font-size="11" font-weight="900" letter-spacing="0.4"
-                fill="${st.text}" font-family="system-ui, -apple-system, sans-serif">${st.tag}</text>
         </svg>
+      </div>
+    `;
+  }
+
+  // Colored Camel Graphic for Courtyard Rankings Strip (no text on camel; arrow + "winning" under 1st place)
+  function renderRankCamelSlot(color, isLeader) {
+    const st = MEEPLE_STYLE[color] || MEEPLE_STYLE.blue;
+    const winningIndicator = isLeader ? `
+      <div class="winning-pointer">
+        <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
+          <polygon points="5,0 10,7 0,7" fill="currentColor"/>
+        </svg>
+        <span>winning</span>
+      </div>
+    ` : '';
+    return `
+      <div class="rank-camel-slot ${isLeader ? 'is-leader' : ''}" title="${escapeHtml(color.charAt(0).toUpperCase() + color.slice(1))}">
+        <svg class="rank-camel-svg" viewBox="0 0 100 45" aria-label="${escapeHtml(color)} camel">
+          <path d="${CAMEL_BODY_PATH}" fill="${st.dark}" transform="translate(2.5, 2.5)" opacity="0.85"/>
+          <path d="${CAMEL_BODY_PATH}" fill="${st.main}" stroke="${st.stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="${CAMEL_HIGHLIGHT_PATH}" fill="none" stroke="${st.light}" stroke-width="2.6" stroke-linecap="round" opacity="0.78"/>
+          <circle cx="87.5" cy="8.8" r="1.9" fill="${st.text}" opacity="0.92"/>
+        </svg>
+        ${winningIndicator}
       </div>
     `;
   }
@@ -1774,7 +1905,14 @@
     $('rollOverlay').classList.remove('active', 'fading');
     $('rollTopBanner').classList.remove('visible', 'fading');
     $('rollDieStage').classList.remove('visible', 'fading');
-    $('rollBigDie').classList.remove('rolling', 'landed');
+    const dieEl = $('rollBigDie');
+    dieEl.classList.remove('rolling', 'landed');
+    dieEl.style.transform = '';
+    const shadowEl = $('rollDieShadow');
+    if (shadowEl) {
+      shadowEl.style.transform = '';
+      shadowEl.style.opacity = '';
+    }
     $('rollBurstRing').classList.remove('pop');
     $('rollDieCaption').classList.remove('visible');
 
@@ -1789,7 +1927,7 @@
     b.classList.remove('show', 'hide', 'your-turn-callout');
   }
 
-  // Smooth 0.5-second paced non-blocking turn transition banner
+  // Smooth 0.5-second paced non-blocking turn transition banner (+ personal turn-start bell)
   function scheduleTurnTransitionBanner(force = false) {
     if (!state || state.phase !== 'playing' || !state.game) return;
     if (sequenceActive || scoringAnimActive) return;
@@ -1801,14 +1939,18 @@
 
     const curr = state.players.find(p => p.id === g.currentPlayerId);
     if (!curr) return;
-    const isMe = state.you && curr.id === state.you.id;
+    const isMe = !!(state.you && curr.id === state.you.id);
 
     clearTurnBanner();
     const t1 = setTimeout(() => {
       if (!state || state.phase !== 'playing' || sequenceActive || scoringAnimActive) return;
+      if (isMe && key !== lastBellTurnKey) {
+        lastBellTurnKey = key;
+        sfx.turnBell();
+      }
       const b = $('turnToastBanner');
       b.className = 'turn-toast-banner' + (isMe ? ' your-turn-callout' : '');
-      b.textContent = isMe ? '✨ YOUR TURN!' : `${curr.avatar || '🐫'} ${curr.name}'s TURN`;
+      b.textContent = isMe ? '🔔 YOUR TURN!' : `${curr.avatar || '🐫'} ${curr.name}'s TURN`;
       void b.offsetWidth;
       b.classList.add('show');
 
@@ -1921,7 +2063,6 @@
     const stepPath = roll.stepPath && roll.stepPath.length ? roll.stepPath : [roll.toSpace];
 
     // 1. Lift-off highlight on preTrack
-    sfx.camelLift();
     displayOverride = {
       track: roll.preTrack,
       spectatorTiles: roll.preSpectatorTiles,
@@ -1934,7 +2075,7 @@
       settledSpace: null
     };
     renderGame();
-    await sleepSeq(320);
+    await sleepSeq(280);
     if (!sequenceActive) return;
 
     // 2. Spawn floating stacked 3D wooden camel unit at fromSpace
@@ -1962,7 +2103,7 @@
 
     let currPt = fromPt;
 
-    // 3. Hop slowly space-by-space along stepPath with camel movement sound effects
+    // 3. Hop space-by-space along stepPath with horse clip-clop stepping sound
     for (let i = 0; i < stepPath.length; i++) {
       if (!sequenceActive) return;
       const nextSpace = stepPath[i];
@@ -1977,9 +2118,9 @@
       displayOverride.activeSpaceMode = 'step-active';
       renderGame();
 
-      sfx.camelHopStart(i, !!roll.isCrazy);
+      sched(() => { if (sequenceActive) sfx.horseClip(i); }, 95);
       await animateHop(unitEl, currPt, nextPt, 580, 36, false);
-      sfx.camelHopLand(i);
+      sfx.horseClop(i);
       currPt = nextPt;
       if (!sequenceActive) return;
 
@@ -2008,9 +2149,9 @@
       displayOverride.activeSpaceMode = isCheer ? 'step-cheer' : 'step-boo';
       renderGame();
 
-      sfx.camelHopStart(stepPath.length, !isCheer);
+      sched(() => { if (sequenceActive) sfx.horseClip(stepPath.length); }, 90);
       await animateHop(unitEl, currPt, bouncePt, 540, 28, !!roll.bounceUnderneath);
-      sfx.camelHopLand(stepPath.length);
+      sfx.horseClop(stepPath.length);
       currPt = bouncePt;
       await sleepSeq(180);
     } else {
@@ -2080,6 +2221,7 @@
     const banner = $('rollTopBanner');
     const stage = $('rollDieStage');
     const dieEl = $('rollBigDie');
+    const shadowEl = $('rollDieShadow');
     const ring = $('rollBurstRing');
     const caption = $('rollDieCaption');
 
@@ -2087,11 +2229,16 @@
     banner.classList.remove('fading');
     stage.classList.remove('visible', 'fading');
     dieEl.classList.remove('rolling', 'landed');
+    dieEl.style.transform = '';
+    if (shadowEl) {
+      shadowEl.style.transform = '';
+      shadowEl.style.opacity = '';
+    }
     ring.classList.remove('pop');
     caption.classList.remove('visible');
 
     $('rollTopTitle').innerHTML = `${escapeHtml(roll.rollerAvatar || '🎲')} <span class="accent-gold">${escapeHtml(roll.rollerName)}</span> ROLLS THE PYRAMID!`;
-    $('rollTopSub').textContent = 'Shaking the 6-die pyramid...';
+    $('rollTopSub').textContent = 'Rolling across the wooden table...';
 
     if (!alreadyShowingTop) {
       void overlay.offsetWidth;
@@ -2106,33 +2253,91 @@
       ? (roll.greyFace === 'black' ? 'grey-black' : 'grey-white')
       : roll.dieColor;
 
-    const appearDelay = alreadyShowingTop ? 120 : 240;
+    // Physics bounce & pip-flip schedule: intervals widen as the plastic die slows down to a stop
+    const bouncePoints = [
+      { t: 0,    e: 1.00, h: 44 },
+      { t: 90,   e: 0.88, h: 32 },
+      { t: 195,  e: 0.76, h: 23 },
+      { t: 320,  e: 0.64, h: 16 },
+      { t: 470,  e: 0.52, h: 11 },
+      { t: 650,  e: 0.41, h: 7 },
+      { t: 870,  e: 0.31, h: 4 },
+      { t: 1135, e: 0.22, h: 2 },
+      { t: 1455, e: 0.15, h: 0.8 },
+      { t: 1800, e: 0.00, h: 0 }
+    ];
+    const totalRollMs = 1800;
+
+    const appearDelay = alreadyShowingTop ? 100 : 200;
     sched(() => {
       renderBigDieFace(singleDieFace, (roll.steps % 3) + 1);
       stage.classList.add('visible');
-      dieEl.classList.add('rolling');
-      sfx.diceTick(0);
 
-      const tickDelays = [75, 80, 90, 105, 120, 145, 175, 210];
-      let elapsed = 0;
-      tickDelays.forEach((stepMs, idx) => {
-        elapsed += stepMs;
+      // Schedule widening plastic-on-wood bounce sounds & pip flips at each table impact
+      for (let i = 0; i < bouncePoints.length - 1; i++) {
+        const bp = bouncePoints[i];
         sched(() => {
-          const nextPip = ((idx + roll.steps) % 3) + 1;
-          renderBigDieFace(singleDieFace, nextPip);
-          sfx.diceTick(idx + 1);
-        }, elapsed);
-      });
+          if (!sequenceActive) return;
+          const pipVal = i === bouncePoints.length - 2
+            ? roll.steps
+            : ((i + roll.steps) % 3) + 1;
+          renderBigDieFace(singleDieFace, pipVal);
+          sfx.diceBounce(bp.e, i);
+        }, bp.t);
+      }
 
-      // Die lands!
-      const landAt = elapsed + 110;
+      // Smooth 60fps decelerating rotation + decaying parabolic bounces until full stop
+      const startPerf = performance.now();
+      function stepDiePhysics(now) {
+        if (!sequenceActive) return;
+        const elapsed = Math.min(totalRollMs, now - startPerf);
+        const p = elapsed / totalRollMs;
+        // Quartic deceleration so angular speed visibly slows down smoothly to 0
+        const rem = Math.pow(1 - p, 3.3);
+        const rotZ = rem * 960;
+        const rotX = Math.sin(rem * Math.PI * 5.5) * 32 * Math.pow(1 - p, 1.3);
+        const rotY = Math.cos(rem * Math.PI * 4.5) * 28 * Math.pow(1 - p, 1.3);
+        const driftX = Math.sin(rem * Math.PI * 3.0) * 18 * Math.pow(1 - p, 1.5);
+
+        // Parabolic bounce height between table impacts
+        let segIdx = 0;
+        for (let i = 0; i < bouncePoints.length - 1; i++) {
+          if (elapsed >= bouncePoints[i].t) segIdx = i;
+        }
+        const b0 = bouncePoints[segIdx];
+        const b1 = bouncePoints[segIdx + 1];
+        const segDur = Math.max(1, b1.t - b0.t);
+        const segT = Math.min(1, Math.max(0, (elapsed - b0.t) / segDur));
+        const liftY = 4 * segT * (1 - segT) * b0.h;
+        const scale = 1 + (liftY / 260);
+
+        dieEl.style.transform = `translate3d(${driftX.toFixed(2)}px, ${(-liftY).toFixed(2)}px, 0) rotate(${rotZ.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        if (shadowEl) {
+          const shScale = 1 - Math.min(0.42, liftY / 95);
+          const shOp = 0.9 - Math.min(0.55, liftY / 75);
+          shadowEl.style.transform = `translateX(${(driftX * 0.7).toFixed(2)}px) scale(${shScale.toFixed(3)})`;
+          shadowEl.style.opacity = shOp.toFixed(2);
+        }
+
+        if (elapsed < totalRollMs) {
+          const rafId = requestAnimationFrame(stepDiePhysics);
+          animRafs.push(rafId);
+        }
+      }
+      const rafId = requestAnimationFrame(stepDiePhysics);
+      animRafs.push(rafId);
+
+      // Die comes to a complete stop flat on the wooden table!
       sched(() => {
-        dieEl.classList.remove('rolling');
+        if (!sequenceActive) return;
+        dieEl.style.transform = 'translate3d(0, 0, 0) rotate(0deg) rotateX(0deg) rotateY(0deg) scale(1)';
+        if (shadowEl) {
+          shadowEl.style.transform = 'scale(1)';
+          shadowEl.style.opacity = '0.92';
+        }
         renderBigDieFace(singleDieFace, roll.steps);
-        void dieEl.offsetWidth;
-        dieEl.classList.add('landed');
         ring.classList.add('pop');
-        sfx.diceLand();
+        sfx.diceSettle();
 
         if (displayOverride) {
           displayOverride.rolledDice = roll.postRolledDice;
@@ -2169,14 +2374,14 @@
             overlay.classList.remove('active', 'fading');
             banner.classList.remove('visible', 'fading');
             stage.classList.remove('visible', 'fading');
-            dieEl.classList.remove('rolling', 'landed');
+            dieEl.style.transform = '';
             ring.classList.remove('pop');
             caption.classList.remove('visible');
 
             runSlowCamelMovement(roll);
           }, 500);
-        }, 900);
-      }, landAt);
+        }, 850);
+      }, totalRollMs);
     }, appearDelay);
   }
 
@@ -2401,6 +2606,7 @@
     finalModalShown = false;
     lastSeenRollId = null;
     lastAnnouncedTurnKey = null;
+    lastBellTurnKey = null;
     hasInitialGameState = false;
     animatedDiceLeg = 0;
     animatedDiceCount = 0;
@@ -2423,6 +2629,7 @@
     lastSeenRollId = null;
     lastSeenLegSummaryId = null;
     lastAnnouncedTurnKey = null;
+    lastBellTurnKey = null;
     hasInitialGameState = false;
     roomId = null;
     playerId = null;
@@ -2733,7 +2940,7 @@
 
     // Central 3x3 Courtyard
     const rankHtml = g.rankings.map((r, idx) =>
-      `<span class="rank-dot camel-${r.color}">${idx + 1}. ${r.color.slice(0,3).toUpperCase()}</span>`
+      renderRankCamelSlot(r.color, idx === 0)
     ).join('');
 
     let tentsHtml = '';
@@ -3611,6 +3818,7 @@
         lastSeenLegSummaryId = null;
         lastSeenRollId = null;
         lastAnnouncedTurnKey = null;
+        lastBellTurnKey = null;
         animatedDiceLeg = 0;
         animatedDiceCount = 0;
         pendingLegModal = null;
